@@ -5,9 +5,9 @@ import { createPortal } from "react-dom";
 
 // Fixed-size pools to achieve 0-garbage-collection at 60fps
 const MAX_ROCKETS = 30;
-const MAX_SPARKS = 2500;
+const MAX_SPARKS = 3000;
 const MAX_FLASHES = 10;
-const MAX_FLOWERS = 400;
+const MAX_FLOWERS = 450;
 
 const BLESSING_SALVO_DELAYS = [0, 180, 360, 550, 750]; // 5 staggered blessing rockets
 const PALACE_SALVO_DELAYS = [0, 350, 750, 1200, 1700, 2250, 2800, 3200]; // 8 royal intro rockets
@@ -18,6 +18,12 @@ const BOTANICAL_ASSETS = [
   "/project3-assets/burgundy_rose.png",
   "/project3-assets/champagne_lotus.png",
   "/project3-assets/marigold_petals.png",
+];
+
+const BEACH_BOTANICAL_ASSETS = [
+  "/sunset-beach-assets/hibiscus_coral.webp",
+  "/sunset-beach-assets/frangipani_gold.webp",
+  "/sunset-beach-assets/palm_frond.webp",
 ];
 
 interface Palette {
@@ -63,6 +69,41 @@ const PALETTES: Palette[] = [
   },
 ];
 
+const BEACH_PALETTES: Palette[] = [
+  // 1. Sunset Amber Gold & Pearl
+  {
+    name: "sunset-gold",
+    coreColors: ["gold", "amber", "peach"],
+    willowSprite: "gold",
+    willowHex: "#FFE2B8",
+    strobeSprite: "white",
+  },
+  // 2. Coral Hibiscus & Rose-Gold
+  {
+    name: "coral-hibiscus",
+    coreColors: ["coral", "rose", "gold"],
+    willowSprite: "coral",
+    willowHex: "#fda4af",
+    strobeSprite: "gold",
+  },
+  // 3. Crimson Dusk & Champagne
+  {
+    name: "crimson-dusk",
+    coreColors: ["ruby", "coral", "peach"],
+    willowSprite: "rose",
+    willowHex: "#fecdd3",
+    strobeSprite: "gold",
+  },
+  // 4. Ocean Mist Aqua & Pearl
+  {
+    name: "ocean-mist",
+    coreColors: ["aqua", "sky", "gold"],
+    willowSprite: "aqua",
+    willowHex: "#a5f3fc",
+    strobeSprite: "white",
+  },
+];
+
 interface RocketParticle {
   active: boolean;
   x: number;
@@ -77,6 +118,23 @@ interface RocketParticle {
   mode: "sparks" | "flowers";
 }
 
+const BEACH_GULAL_COLORS = [
+  "gulalMagenta",
+  "gulalCoral",
+  "gulalSaffron",
+  "gulalAqua",
+  "gulalViolet",
+];
+
+interface ColdPyroFountain {
+  active: boolean;
+  xRatio: number;
+  yRatio: number;
+  framesLeft: number;
+  colorKey: string;
+  accentKey: string;
+}
+
 interface SparkParticle {
   active: boolean;
   x: number;
@@ -89,7 +147,7 @@ interface SparkParticle {
   decay: number;
   size: number;
   spriteKey: string;
-  type: "willow" | "core" | "strobe" | "propellant" | "pollen";
+  type: "willow" | "core" | "strobe" | "propellant" | "pollen" | "colorPlume";
   trailX: Float32Array; // length 5 circular buffer
   trailY: Float32Array;
   trailIndex: number;
@@ -145,6 +203,34 @@ function createGlowSprite(core: string, mid: string, outer: string): HTMLCanvasE
   return c;
 }
 
+// Generate asymmetric multi-lobe soft colour powder cloud sprite (64x64) to avoid circular bead look
+function createColorCloudSprite(rgb: string): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext("2d");
+  if (!ctx) return c;
+
+  const lobes = [
+    { x: 32, y: 32, r: 26, a: 0.42 },
+    { x: 25, y: 27, r: 21, a: 0.34 },
+    { x: 39, y: 28, r: 20, a: 0.32 },
+    { x: 28, y: 38, r: 21, a: 0.30 },
+    { x: 37, y: 37, r: 19, a: 0.28 },
+  ];
+
+  for (let i = 0; i < lobes.length; i++) {
+    const l = lobes[i];
+    const rad = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r);
+    rad.addColorStop(0, `rgba(${rgb}, ${l.a})`);
+    rad.addColorStop(0.45, `rgba(${rgb}, ${l.a * 0.55})`);
+    rad.addColorStop(1, `rgba(${rgb}, 0)`);
+    ctx.fillStyle = rad;
+    ctx.fillRect(0, 0, 64, 64);
+  }
+  return c;
+}
+
 // Generate large atmospheric sky flash sprite (440x440)
 function createFlashSprite(): HTMLCanvasElement {
   const c = document.createElement("canvas");
@@ -166,13 +252,18 @@ export interface FirecrackerCelebrationProps {
   weddingSlug?: string;
   initialCount?: number;
   language?: string;
+  themeVariant?: "grand-palace" | "sunset-beach" | "crimson-sunset-beach";
 }
 
 export default function FirecrackerCelebration({
   weddingSlug,
   initialCount,
   language,
+  themeVariant = "grand-palace",
 }: FirecrackerCelebrationProps = {}) {
+  const isBeachTheme = themeVariant !== "grand-palace";
+  const activePalettes = isBeachTheme ? BEACH_PALETTES : PALETTES;
+  const activeBotanicalAssets = isBeachTheme ? BEACH_BOTANICAL_ASSETS : BOTANICAL_ASSETS;
   const [mounted, setMounted] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -203,6 +294,7 @@ export default function FirecrackerCelebration({
 
   // Pre-allocated object pools
   const rocketsRef = useRef<RocketParticle[]>([]);
+  const pyroFountainsRef = useRef<ColdPyroFountain[]>([]);
   const sparksRef = useRef<SparkParticle[]>([]);
   const flowersRef = useRef<FloralParticle[]>([]);
   const flashesRef = useRef<SkyFlashParticle[]>([]);
@@ -301,11 +393,20 @@ export default function FirecrackerCelebration({
       mint: createGlowSprite("#f0fdf4", "#a7f3d0", "#10b981"),
       sapphire: createGlowSprite("#eff6ff", "#60a5fa", "#1d4ed8"),
       sky: createGlowSprite("#f0f9ff", "#e0f2fe", "#0284c7"),
+      coral: createGlowSprite("#fff5f2", "#fb7185", "#e07a5f"),
+      peach: createGlowSprite("#fff7ed", "#fdba74", "#ea580c"),
+      aqua: createGlowSprite("#ecfeff", "#67e8f9", "#0891b2"),
+      gulalMagenta: createColorCloudSprite("225, 29, 102"),
+      gulalCoral: createColorCloudSprite("249, 102, 72"),
+      gulalSaffron: createColorCloudSprite("245, 166, 35"),
+      gulalAqua: createColorCloudSprite("20, 184, 180"),
+      gulalViolet: createColorCloudSprite("168, 85, 247"),
+      gulalPeach: createColorCloudSprite("253, 148, 120"),
     };
     flashSpriteRef.current = createFlashSprite();
 
     // 2. Pre-cache 48x48px offscreen canvases for the 3 botanical assets (Zero decoding lag)
-    flowerSpritesRef.current = BOTANICAL_ASSETS.map((src) => {
+    flowerSpritesRef.current = activeBotanicalAssets.map((src) => {
       const offCanvas = document.createElement("canvas");
       offCanvas.width = 48;
       offCanvas.height = 48;
@@ -358,6 +459,16 @@ export default function FirecrackerCelebration({
       age: 0,
       id: i,
       colorHex: "#fde68a",
+    }));
+
+    // 4B. Pre-allocate Colour Plume Stage Fountains for sunlit beach entrances
+    pyroFountainsRef.current = Array.from({ length: 6 }, () => ({
+      active: false,
+      xRatio: 0.2,
+      yRatio: 0.96,
+      framesLeft: 0,
+      colorKey: "gulalMagenta",
+      accentKey: "gulalPeach",
     }));
 
     // 5. Pre-allocate Floral Pool for Pushpavarsha with 3-Stage Rainfall Physics (Zero GC)
@@ -439,8 +550,8 @@ export default function FirecrackerCelebration({
   // Find next inactive spark in pre-allocated pool (0 GC)
   const getInactiveSpark = useCallback((): SparkParticle | null => {
     const sparks = sparksRef.current;
-    for (let i = 0; i < MAX_SPARKS; i++) {
-      if (!sparks[i].active) return sparks[i];
+    for (let i = 0; i < sparks.length; i++) {
+      if (sparks[i] && !sparks[i].active) return sparks[i];
     }
     return null;
   }, []);
@@ -448,8 +559,8 @@ export default function FirecrackerCelebration({
   // Find next inactive floral particle in pre-allocated pool (0 GC)
   const getInactiveFlower = useCallback((): FloralParticle | null => {
     const flowers = flowersRef.current;
-    for (let i = 0; i < MAX_FLOWERS; i++) {
-      if (!flowers[i].active) return flowers[i];
+    for (let i = 0; i < flowers.length; i++) {
+      if (flowers[i] && !flowers[i].active) return flowers[i];
     }
     return null;
   }, []);
@@ -461,8 +572,8 @@ export default function FirecrackerCelebration({
 
     // Atmospheric Sky Flash
     const flashes = flashesRef.current;
-    for (let i = 0; i < MAX_FLASHES; i++) {
-      if (!flashes[i].active) {
+    for (let i = 0; i < flashes.length; i++) {
+      if (flashes[i] && !flashes[i].active) {
         flashes[i].active = true;
         flashes[i].x = rocket.x;
         flashes[i].y = rocket.y;
@@ -486,10 +597,19 @@ export default function FirecrackerCelebration({
         flower.x = rocket.x;
         flower.y = rocket.y;
 
-        // Wide Horizontal Umbrella Spread:
-        flower.vx = (Math.random() - 0.5) * 14;
-        flower.vy = -2 - Math.random() * 6;
-        flower.terminalVy = 1.6 + Math.random() * 1.4; // 1.6 to 3.0 px/frame randomized terminal speed
+        // Wide Horizontal Umbrella Spread (Desktop web gets wider spread & faster petal rain; mobile stays unchanged):
+        const isWebBeach = isBeachTheme && !isMobile;
+        flower.vx = (Math.random() - 0.5) * (isWebBeach ? 38 : isBeachTheme ? 16 : 14);
+        flower.vy = isWebBeach
+          ? (-1.0 - Math.random() * 4.0)
+          : isBeachTheme
+            ? (-3.2 - Math.random() * 7)
+            : (-2 - Math.random() * 6);
+        flower.terminalVy = isWebBeach
+          ? (7.4 + Math.random() * 3.8)
+          : isBeachTheme
+            ? (2.4 + Math.random() * 1.6)
+            : (1.6 + Math.random() * 1.4);
         flower.uniqueFreq = 0.025 + Math.random() * 0.035;
         flower.uniquePhase = Math.random() * Math.PI * 2;
 
@@ -498,14 +618,18 @@ export default function FirecrackerCelebration({
         flower.alpha = 1.0;
 
         // Completely independent, very slow drift rotation (half clockwise, half counter-clockwise)
-        flower.rotSpeed = (Math.random() - 0.5) * 0.015;
+        flower.rotSpeed = (Math.random() - 0.5) * (isWebBeach ? 0.025 : 0.015);
         flower.rotation = Math.random() * Math.PI * 2;
 
         flower.age = 0;
-        flower.maxAge = 230 + Math.floor(Math.random() * 50); // ~3.8s to 4.7s of steady fall
+        flower.maxAge = isWebBeach
+          ? (105 + Math.floor(Math.random() * 30))
+          : isBeachTheme
+            ? (180 + Math.floor(Math.random() * 45))
+            : (230 + Math.floor(Math.random() * 50));
         flower.progress = 0;
         flower.hasPoppedSparkles = false;
-        flower.spriteIndex = Math.floor(Math.random() * BOTANICAL_ASSETS.length);
+        flower.spriteIndex = Math.floor(Math.random() * activeBotanicalAssets.length);
       }
 
       // Plus 20 warm golden pollen sparkles for magical shimmer
@@ -536,11 +660,12 @@ export default function FirecrackerCelebration({
       // ==============================================================
       // MODE A: ROYAL SPARK FIRECRACKERS (OPENING SALVO)
       // ==============================================================
+      const palette = activePalettes[rocket.paletteIndex % activePalettes.length];
+
       const burstCount = isMobile ? 90 : 130;
       const willowCount = Math.round(burstCount * 0.60);
       const coreCount = Math.round(burstCount * 0.25);
       const strobeCount = burstCount - willowCount - coreCount;
-      const palette = PALETTES[rocket.paletteIndex];
 
       // Outer Ring — High-Velocity Brocade Willow Trails (60%)
       for (let i = 0; i < willowCount; i++) {
@@ -624,7 +749,7 @@ export default function FirecrackerCelebration({
         spark.vy = speed * Math.sin(phi) * Math.sin(theta);
       }
     }
-  }, [getInactiveSpark, getInactiveFlower]);
+  }, [getInactiveSpark, getInactiveFlower, activePalettes, isBeachTheme]);
 
   // Main 60fps Animation Loop with Batched Path Rendering & Zero shadowBlur
   const runAnimationLoop = useCallback(() => {
@@ -646,9 +771,9 @@ export default function FirecrackerCelebration({
     const flashes = flashesRef.current;
     const flashSprite = flashSpriteRef.current;
     if (flashSprite) {
-      for (let i = 0; i < MAX_FLASHES; i++) {
+      for (let i = 0; i < flashes.length; i++) {
         const f = flashes[i];
-        if (!f.active) continue;
+        if (!f || !f.active) continue;
         f.alpha -= f.decay;
         if (f.alpha <= 0) {
           f.active = false;
@@ -663,37 +788,107 @@ export default function FirecrackerCelebration({
       }
     }
 
-    // 2. Update and Draw Rockets & Propellant Tails
+    // 2. Update Rockets & Colour Plume Fountains
+    const fountains = pyroFountainsRef.current;
+    for (let i = 0; i < fountains.length; i++) {
+      const ftn = fountains[i];
+      if (!ftn || !ftn.active) continue;
+
+      activeCount++;
+      ftn.framesLeft--;
+      if (ftn.framesLeft <= 0) {
+        ftn.active = false;
+        continue;
+      }
+
+      const nozzleX = width * ftn.xRatio;
+      const nozzleY = height * ftn.yRatio;
+      const emitCount = isMobile ? 5 : 6;
+      for (let k = 0; k < emitCount; k++) {
+        const sp = getInactiveSpark();
+        if (!sp) break;
+
+        const baseSpeed = isMobile ? 15.0 : 19.5;
+        const vyVal = -baseSpeed - Math.random() * 5.0;
+        const subStep = (k + Math.random() * 0.5) / emitCount;
+
+        sp.active = true;
+        sp.x = nozzleX + (Math.random() - 0.5) * (isMobile ? 12 : 16);
+        // Interpolate along launch trajectory so there is zero vertical spacing
+        sp.y = nozzleY + vyVal * subStep;
+        sp.vx = (Math.random() - 0.5) * (isMobile ? 1.9 : 2.6);
+        sp.vy = vyVal;
+        sp.drag = 0.928;
+        sp.gravity = 0.045;
+        sp.alpha = 0.42 + Math.random() * 0.16;
+        sp.decay = 0.011 + Math.random() * 0.005;
+        sp.size = isMobile ? (15 + Math.random() * 8) : (18 + Math.random() * 10);
+        sp.spriteKey = Math.random() < 0.78 ? ftn.colorKey : ftn.accentKey;
+        sp.type = "colorPlume";
+        sp.colorHex = "#ffffff";
+        sp.age = 0;
+        sp.trailCount = 0;
+      }
+    }
+
     const rockets = rocketsRef.current;
-    for (let i = 0; i < MAX_ROCKETS; i++) {
+    for (let i = 0; i < rockets.length; i++) {
       const r = rockets[i];
-      if (!r.active) continue;
+      if (!r || !r.active) continue;
 
       activeCount++;
       r.age++;
+      const prevX = r.x;
+      const prevY = r.y;
       r.vy += r.gravity;
       r.y += r.vy;
       // Sinusoidal horizontal Mach-wobble as rocket climbs
       r.x += r.vx + Math.sin(r.age * 0.4 + r.phase) * 1.3;
 
-      // Spawn 3 propellant sparks per frame from rocket nozzle
-      for (let p = 0; p < 3; p++) {
-        const propSpark = getInactiveSpark();
-        if (propSpark) {
-          propSpark.active = true;
-          propSpark.x = r.x + (Math.random() - 0.5) * 4;
-          propSpark.y = r.y + (Math.random() - 0.5) * 4;
-          propSpark.vx = (Math.random() - 0.5) * 1.8;
-          propSpark.vy = Math.random() * 2.8 + 1.6; // Downward ejection
-          propSpark.drag = 0.94;
-          propSpark.gravity = 0.05;
-          propSpark.alpha = 0.95;
-          propSpark.decay = 0.045; // Rapid fade
-          propSpark.size = 8;
-          propSpark.spriteKey = Math.random() > 0.4 ? "gold" : "amber";
-          propSpark.type = "propellant";
-          propSpark.age = 0;
-          propSpark.trailCount = 0;
+      if (isBeachTheme) {
+        // Beach Colour Shot Trail: dense interpolated gulal puffs along the fast climb path (zero fire sparks)
+        const gulalKey = BEACH_GULAL_COLORS[r.paletteIndex % BEACH_GULAL_COLORS.length];
+        const steps = isMobile ? 5 : 6;
+        for (let p = 0; p < steps; p++) {
+          const puff = getInactiveSpark();
+          if (!puff) break;
+
+          const t = (p + 0.5) / steps;
+          puff.active = true;
+          puff.x = prevX + (r.x - prevX) * t + (Math.random() - 0.5) * 4;
+          puff.y = prevY + (r.y - prevY) * t + (Math.random() - 0.5) * 4;
+          puff.vx = (Math.random() - 0.5) * 0.9;
+          puff.vy = Math.random() * 0.8 + 0.2;
+          puff.drag = 0.90;
+          puff.gravity = 0.015;
+          puff.alpha = 0.46 + Math.random() * 0.14;
+          puff.decay = 0.017 + Math.random() * 0.005;
+          puff.size = isMobile ? (12 + Math.random() * 6) : (14 + Math.random() * 8);
+          puff.spriteKey = gulalKey;
+          puff.type = "colorPlume";
+          puff.colorHex = "#ffffff";
+          puff.age = 0;
+          puff.trailCount = 0;
+        }
+      } else {
+        for (let p = 0; p < 3; p++) {
+          const propSpark = getInactiveSpark();
+          if (propSpark) {
+            propSpark.active = true;
+            propSpark.x = r.x + (Math.random() - 0.5) * 4;
+            propSpark.y = r.y + (Math.random() - 0.5) * 4;
+            propSpark.vx = (Math.random() - 0.5) * 1.8;
+            propSpark.vy = Math.random() * 2.8 + 1.6; // Downward ejection
+            propSpark.drag = 0.94;
+            propSpark.gravity = 0.05;
+            propSpark.alpha = 0.95;
+            propSpark.decay = 0.045; // Rapid fade
+            propSpark.size = 8;
+            propSpark.spriteKey = Math.random() > 0.4 ? "gold" : "amber";
+            propSpark.type = "propellant";
+            propSpark.age = 0;
+            propSpark.trailCount = 0;
+          }
         }
       }
 
@@ -710,15 +905,15 @@ export default function FirecrackerCelebration({
     ctx.lineCap = "round";
 
     const sparks = sparksRef.current;
-    const trailColors = ["#fde68a", "#fda4af", "#a7f3d0", "#93c5fd"];
+    const trailColors = ["#fde68a", "#fda4af", "#a7f3d0", "#93c5fd", "#FFE2B8", "#fecdd3", "#a5f3fc"];
 
     for (let c = 0; c < trailColors.length; c++) {
       const color = trailColors[c];
       let hasPaths = false;
 
-      for (let i = 0; i < MAX_SPARKS; i++) {
+      for (let i = 0; i < sparks.length; i++) {
         const s = sparks[i];
-        if (!s.active || s.type !== "willow" || s.colorHex !== color || s.trailCount < 2) continue;
+        if (!s || !s.active || s.type !== "willow" || s.colorHex !== color || s.trailCount < 2) continue;
 
         if (!hasPaths) {
           ctx.strokeStyle = color;
@@ -741,30 +936,79 @@ export default function FirecrackerCelebration({
     }
     ctx.restore();
 
-    // 4. Update Sparks and Render Glowing Sprites (GPU Texture Blit via drawImage)
+    // 4A. Update & Render Colour Plumes (Soft Matte Daytime Pigment via source-over)
     const sprites = spritesRef.current;
+    if (isBeachTheme) {
+      ctx.save();
+      ctx.globalCompositeOperation = "source-over";
+
+      // Draw rising colour-shot tips using gulal colour plume instead of fire head
+      for (let i = 0; i < rockets.length; i++) {
+        const r = rockets[i];
+        if (!r || !r.active) continue;
+        const gulalKey = BEACH_GULAL_COLORS[r.paletteIndex % BEACH_GULAL_COLORS.length];
+        const gulalSpr = sprites[gulalKey];
+        if (gulalSpr) {
+          ctx.globalAlpha = 0.85;
+          ctx.drawImage(gulalSpr, r.x - 11, r.y - 11, 22, 22);
+        }
+      }
+
+      for (let i = 0; i < sparks.length; i++) {
+        const s = sparks[i];
+        if (!s || !s.active || s.type !== "colorPlume") continue;
+
+        activeCount++;
+        s.age++;
+        s.alpha -= s.decay;
+
+        if (s.alpha <= 0) {
+          s.active = false;
+          continue;
+        }
+
+        s.vx *= s.drag;
+        s.vy *= s.drag;
+        s.vy += s.gravity;
+        s.x += s.vx + Math.sin(s.age * 0.12 + s.id) * 0.28;
+        s.y += s.vy;
+        s.size += 0.28;
+
+        const spr = sprites[s.spriteKey] || sprites["gulalMagenta"];
+        if (spr) {
+          ctx.globalAlpha = Math.max(0, Math.min(1, s.alpha));
+          const half = s.size * 0.5;
+          ctx.drawImage(spr, s.x - half, s.y - half, s.size, s.size);
+        }
+      }
+      ctx.restore();
+    }
+
+    // 4B. Update & Render Luminous Sparks & Pollen (GPU Texture Blit via lighter)
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
 
-    // Draw rocket heads with bright gold/white core
-    for (let i = 0; i < MAX_ROCKETS; i++) {
-      const r = rockets[i];
-      if (!r.active) continue;
-      const goldSpr = sprites["gold"];
-      const whiteSpr = sprites["white"];
-      if (goldSpr) {
-        ctx.globalAlpha = 1.0;
-        ctx.drawImage(goldSpr, r.x - 12, r.y - 12, 24, 24);
-      }
-      if (whiteSpr) {
-        ctx.drawImage(whiteSpr, r.x - 6, r.y - 6, 12, 12);
+    // Draw fire rocket heads only on non-beach themes
+    if (!isBeachTheme) {
+      for (let i = 0; i < rockets.length; i++) {
+        const r = rockets[i];
+        if (!r || !r.active) continue;
+        const goldSpr = sprites["gold"];
+        const whiteSpr = sprites["white"];
+        if (goldSpr) {
+          ctx.globalAlpha = 1.0;
+          ctx.drawImage(goldSpr, r.x - 12, r.y - 12, 24, 24);
+        }
+        if (whiteSpr) {
+          ctx.drawImage(whiteSpr, r.x - 6, r.y - 6, 12, 12);
+        }
       }
     }
 
-    // Draw all active sparks, pollen, and magic fairy dust
-    for (let i = 0; i < MAX_SPARKS; i++) {
+    // Draw all active glow sparks, pollen, and magic fairy dust
+    for (let i = 0; i < sparks.length; i++) {
       const s = sparks[i];
-      if (!s.active) continue;
+      if (!s || !s.active || s.type === "colorPlume") continue;
 
       activeCount++;
       s.age++;
@@ -822,19 +1066,20 @@ export default function FirecrackerCelebration({
     const flowers = flowersRef.current;
     const flowerSprites = flowerSpritesRef.current;
 
-    for (let i = 0; i < MAX_FLOWERS; i++) {
+    for (let i = 0; i < flowers.length; i++) {
       const f = flowers[i];
-      if (!f.active) continue;
+      if (!f || !f.active) continue;
 
       activeCount++;
       f.age++;
       f.progress = Math.min(1.0, f.age / f.maxAge);
 
       // --- Stage 1 & 2: Wide Spread & Parachute Rain Fall ---
-      // Smooth horizontal air drag (smooths out initial umbrella spread over ~0.4s)
-      f.vx *= 0.94;
+      // Smooth horizontal air drag (web beach keeps wider canopy carry; mobile stays untouched)
+      const isWebBeach = isBeachTheme && !isMobile;
+      f.vx *= isWebBeach ? 0.955 : 0.94;
       // Smoothly accelerate downward to individual terminal fall speed
-      f.vy += (f.terminalVy - f.vy) * 0.06;
+      f.vy += (f.terminalVy - f.vy) * (isWebBeach ? 0.14 : 0.06);
       // Tiny independent air drift (unique frequency & phase per flower)
       f.x += f.vx + Math.sin(f.age * f.uniqueFreq + f.uniquePhase) * 0.45;
       f.y += f.vy;
@@ -916,7 +1161,7 @@ export default function FirecrackerCelebration({
         canvasRef.current.style.visibility = "hidden";
       }
     }
-  }, [detonateRocket, getInactiveSpark]);
+  }, [detonateRocket, getInactiveSpark, isBeachTheme]);
 
   // Wake up animation loop on launch
   const wakeUpEngine = useCallback(() => {
@@ -931,11 +1176,15 @@ export default function FirecrackerCelebration({
   }, [runAnimationLoop]);
 
   // Launch a single rocket into the active pool with mode support
-  const launchSingleRocket = useCallback((mode: "sparks" | "flowers" = "flowers", isPalaceHorizon = false) => {
+  const launchSingleRocket = useCallback((
+    mode: "sparks" | "flowers" = "flowers",
+    isPalaceHorizon = false,
+    options?: { xRatio?: number; targetYRatio?: number }
+  ) => {
     const rockets = rocketsRef.current;
     let available: RocketParticle | null = null;
-    for (let i = 0; i < MAX_ROCKETS; i++) {
-      if (!rockets[i].active) {
+    for (let i = 0; i < rockets.length; i++) {
+      if (rockets[i] && !rockets[i].active) {
         available = rockets[i];
         break;
       }
@@ -947,12 +1196,14 @@ export default function FirecrackerCelebration({
 
     available.active = true;
     available.mode = mode;
-    available.x = w * (0.18 + Math.random() * 0.64);
+    available.x = options?.xRatio !== undefined
+      ? w * options.xRatio
+      : w * (0.18 + Math.random() * 0.64);
 
     if (isPalaceHorizon) {
       // Rise from lower horizon of hero section
-      available.y = h * (0.64 + Math.random() * 0.12);
-      available.targetY = h * (0.15 + Math.random() * 0.23);
+      available.y = h * (0.68 + Math.random() * 0.12);
+      available.targetY = h * (options?.targetYRatio ?? (0.15 + Math.random() * 0.20));
     } else {
       // Rise from bottom edge of current viewport
       available.y = h + 12;
@@ -961,15 +1212,15 @@ export default function FirecrackerCelebration({
     }
 
     const deltaH = available.y - available.targetY;
-    available.gravity = 0.15;
-    available.vy = -Math.sqrt(2 * available.gravity * deltaH) * 1.05;
+    available.gravity = isBeachTheme ? 0.55 : 0.15;
+    available.vy = -Math.sqrt(2 * available.gravity * deltaH) * (isBeachTheme ? 1.15 : 1.05);
     available.vx = (Math.random() - 0.5) * 0.8;
     available.age = 0;
     available.phase = Math.random() * Math.PI * 2;
-    available.paletteIndex = Math.floor(Math.random() * PALETTES.length);
+    available.paletteIndex = Math.floor(Math.random() * activePalettes.length);
 
     wakeUpEngine();
-  }, [wakeUpEngine]);
+  }, [wakeUpEngine, activePalettes, isBeachTheme]);
 
   // Listen for "shadi:auto-palace-fireworks" custom event dispatched when curtains part
   useEffect(() => {
@@ -979,15 +1230,52 @@ export default function FirecrackerCelebration({
         canvas.style.zIndex = "15";
       }
 
-      // Launch Mode A (sparks) opening salvo of 8 royal rockets over 3.2 seconds
-      PALACE_SALVO_DELAYS.forEach((delay) => {
-        const timeoutId = setTimeout(() => {
-          launchSingleRocket("sparks", true);
-        }, delay);
-        salvoTimeoutsRef.current.push(timeoutId);
-      });
+      if (isBeachTheme) {
+        // Beach Celebration: Vibrant Rising Colour Plumes framing the couple + Grand Aerial Pushpavarsha
+        const fountainConfigs = [
+          { xRatio: 0.11, colorKey: "gulalCoral", accentKey: "gulalPeach" },
+          { xRatio: 0.25, colorKey: "gulalSaffron", accentKey: "gulalCoral" },
+          { xRatio: 0.75, colorKey: "gulalAqua", accentKey: "gulalViolet" },
+          { xRatio: 0.89, colorKey: "gulalMagenta", accentKey: "gulalPeach" },
+        ];
+        const fountains = pyroFountainsRef.current;
+        for (let i = 0; i < fountainConfigs.length && i < fountains.length; i++) {
+          fountains[i].active = true;
+          fountains[i].xRatio = fountainConfigs[i].xRatio;
+          fountains[i].yRatio = 0.94;
+          fountains[i].framesLeft = 120; // ~2.0s brisk colour plume fountain
+          fountains[i].colorKey = fountainConfigs[i].colorKey;
+          fountains[i].accentKey = fountainConfigs[i].accentKey;
+        }
+        wakeUpEngine();
 
-      // Salvo finishes after the final rocket's sparks have drifted and settled (~5.6s)
+        const flowerSalvo = [
+          { xRatio: 0.22, delay: 0, targetYRatio: 0.18 },
+          { xRatio: 0.50, delay: 120, targetYRatio: 0.15 },
+          { xRatio: 0.78, delay: 240, targetYRatio: 0.19 },
+          { xRatio: 0.35, delay: 480, targetYRatio: 0.22 },
+          { xRatio: 0.65, delay: 660, targetYRatio: 0.21 },
+          { xRatio: 0.50, delay: 860, targetYRatio: 0.17 },
+        ];
+        flowerSalvo.forEach((shot) => {
+          const timeoutId = setTimeout(() => {
+            launchSingleRocket("flowers", true, {
+              xRatio: shot.xRatio,
+              targetYRatio: shot.targetYRatio,
+            });
+          }, shot.delay);
+          salvoTimeoutsRef.current.push(timeoutId);
+        });
+      } else {
+        PALACE_SALVO_DELAYS.forEach((delay) => {
+          const timeoutId = setTimeout(() => {
+            launchSingleRocket("sparks", true);
+          }, delay);
+          salvoTimeoutsRef.current.push(timeoutId);
+        });
+      }
+
+      // Salvo finishes after sparks/petals settle (~5.6s)
       const salvoEndTimeout = setTimeout(() => {
         if (typeof window !== "undefined") {
           window.dispatchEvent(new CustomEvent("shadi:firecrackers-completed"));
@@ -1000,7 +1288,7 @@ export default function FirecrackerCelebration({
     return () => {
       window.removeEventListener("shadi:auto-palace-fireworks", handleAutoPalaceFireworks);
     };
-  }, [launchSingleRocket]);
+  }, [launchSingleRocket, wakeUpEngine, isBeachTheme]);
 
   // Triggered on button click: increment counter, haptic feedback, launch Pushpavarsha flower rockets
   const handleBlessingTap = () => {
@@ -1259,7 +1547,7 @@ export default function FirecrackerCelebration({
           className="absolute pointer-events-none -right-4 sm:-right-8 top-2 text-sm select-none"
           style={{ animation: "floatPetalRight 4s ease-in-out infinite 0.8s" }}
         >
-          🌹
+          {isBeachTheme ? "🌺" : "🌹"}
         </div>
         <div
           className="absolute pointer-events-none right-6 -top-2 text-[10px] text-[#fde68a] select-none"
@@ -1298,7 +1586,11 @@ export default function FirecrackerCelebration({
           type="button"
           onClick={handleBlessingTap}
           aria-label={`Tap to shower blessings on the couple. Current count: ${blessings.toLocaleString("en-US")}`}
-          className="relative group overflow-hidden px-5 py-2.5 sm:px-6 sm:py-3 rounded-full bg-gradient-to-r from-[#14182e]/90 via-[#0d1224]/90 to-[#14182e]/90 backdrop-blur-xl border border-[#fde68a]/50 hover:border-[#fde68a]/90 text-[#fff8dc] font-serif text-xs md:text-sm tracking-[0.16em] uppercase transition-all duration-300 cursor-pointer select-none flex items-center gap-2.5 hover:scale-[1.03] active:scale-95 shadow-[0_0_25px_rgba(253,230,138,0.25),0_8px_32px_rgba(0,0,0,0.6)]"
+          className={`relative group overflow-hidden px-5 py-2.5 sm:px-6 sm:py-3 rounded-full ${
+            isBeachTheme
+              ? "bg-gradient-to-r from-[#091922]/90 via-[#0e272f]/90 to-[#091922]/90 border-[#FFE2B8]/55 hover:border-[#FFE2B8]/95"
+              : "bg-gradient-to-r from-[#14182e]/90 via-[#0d1224]/90 to-[#14182e]/90 border-[#fde68a]/50 hover:border-[#fde68a]/90"
+          } backdrop-blur-xl border text-[#fff8dc] font-serif text-xs md:text-sm tracking-[0.16em] uppercase transition-all duration-300 cursor-pointer select-none flex items-center gap-2.5 hover:scale-[1.03] active:scale-95 shadow-[0_0_25px_rgba(253,230,138,0.25),0_8px_32px_rgba(0,0,0,0.6)]`}
           style={{
             animation: "blessingHeartbeatPulse 3.4s ease-in-out infinite",
           }}

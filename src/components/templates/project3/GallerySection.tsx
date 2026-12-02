@@ -37,15 +37,18 @@ const gallerySlides = [
 ];
 
 import { WeddingRecord } from "@/types/wedding";
+import { GRAND_PALACE_THEME, Project3Theme } from "@/components/templates/project3/theme";
 
 export function GallerySection({ 
   galleryUrls = [], 
   wedding, 
-  isDemo = false 
+  isDemo = false,
+  theme = GRAND_PALACE_THEME,
 }: { 
   galleryUrls?: string[]; 
   wedding?: WeddingRecord; 
   isDemo?: boolean; 
+  theme?: Project3Theme;
 }) {
   const hasUploadedImages = Boolean(galleryUrls && galleryUrls.length > 0);
   const showGallery = hasUploadedImages || isDemo;
@@ -54,9 +57,9 @@ export function GallerySection({
     ? galleryUrls.map((url, idx) => ({
         image: { src: url },
         title: "",
-        bgColor: ["#2b0e14", "#2a1e0b", "#301511", "#0c151c", "#0d2114"][idx % 5],
+        bgColor: theme.demoGallerySlides[idx % theme.demoGallerySlides.length]?.bgColor || "#2b0e14",
       }))
-    : gallerySlides;
+    : theme.demoGallerySlides;
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [windowWidth, setWindowWidth] = useState(1200); // Default to desktop
@@ -73,8 +76,8 @@ export function GallerySection({
   const isInView = useInView(sectionRef, { once: false, amount: 0.3 });
 
   const currentBgColor = showGallery 
-    ? (activeGallerySlides[activeIndex]?.bgColor || "#09202b") 
-    : "#09202b";
+    ? (activeGallerySlides[activeIndex]?.bgColor || theme.sectionBgColor) 
+    : theme.sectionBgColor;
 
   // Responsive card sizes
   const cardWidth = windowWidth < 400 ? 280 : (windowWidth < 768 ? 320 : 350);
@@ -87,8 +90,11 @@ export function GallerySection({
       className={`relative w-full ${showGallery ? "pt-24 md:pt-32" : "pt-12 md:pt-16"} pb-0 flex flex-col justify-center items-center overflow-hidden z-20 transition-colors duration-1000 ease-in-out`}
       style={{ backgroundColor: currentBgColor }}
     >
-      {/* Top Gradient Blend - smooths the hard edge from the section above (#09202b) */}
-      <div className="absolute top-0 left-0 w-full h-[600px] bg-gradient-to-b from-[#09202b] via-[#09202b]/70 to-transparent pointer-events-none z-0"></div>
+      {/* Top Gradient Blend - smooths the hard edge from the section above */}
+      <div
+        className="absolute top-0 left-0 w-full h-[600px] pointer-events-none z-0"
+        style={{ background: `linear-gradient(to bottom, ${theme.sectionBgColor}, ${theme.sectionBgColor}B3, transparent)` }}
+      ></div>
 
       {showGallery && (
         <>
@@ -127,6 +133,7 @@ export function GallerySection({
               weddingSlug={wedding?.slug} 
               initialCount={wedding?.blessings_count} 
               language={wedding?.language}
+              themeVariant={theme.id as "grand-palace" | "sunset-beach" | "crimson-sunset-beach"}
             />
           </div>
         </>
@@ -138,6 +145,7 @@ export function GallerySection({
             weddingSlug={wedding?.slug} 
             initialCount={wedding?.blessings_count} 
             language={wedding?.language}
+            themeVariant={theme.id as "grand-palace" | "sunset-beach" | "crimson-sunset-beach"}
           />
         </div>
       )}
@@ -147,7 +155,7 @@ export function GallerySection({
       <Fireflies className="absolute bottom-0 left-0 w-full h-[80%] z-0 pointer-events-none opacity-80 mix-blend-screen [mask-image:linear-gradient(to_top,black_50%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_top,black_50%,transparent_100%)]" />
 
       {/* Full width Footer Section */}
-      <FooterSection wedding={wedding} />
+      <FooterSection wedding={wedding} theme={theme} />
     </section>
   );
 }

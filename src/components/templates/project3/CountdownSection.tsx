@@ -4,6 +4,7 @@ import { motion, AnimatePresence, useScroll, useTransform, useSpring } from "fra
 import { useEffect, useState, useRef } from "react";
 import { WeddingRecord } from "@/types/wedding";
 import { timeTo24h } from "@/lib/utils";
+import { GRAND_PALACE_THEME, Project3Theme } from "@/components/templates/project3/theme";
 
 function AnimatedCounterBox({ value, label, progress }: { value: string; label: string; progress: number }) {
   const radius = 54;
@@ -63,7 +64,7 @@ function AnimatedCounterBox({ value, label, progress }: { value: string; label: 
   );
 }
 
-function FloralParallaxBackground() {
+function FloralParallaxBackground({ theme = GRAND_PALACE_THEME }: { theme?: Project3Theme }) {
   const containerRef = useRef(null);
   const { scrollYProgress } = useScroll({
     target: containerRef,
@@ -92,33 +93,39 @@ function FloralParallaxBackground() {
     >
       <motion.img 
         style={{ y: ySlow }} 
-        src="/project3-assets/champagne_lotus.png" 
+        src={theme.assets.primaryFlower} 
         alt="" 
         className="absolute top-[4%] -left-[8%] w-[380px] md:w-[540px] -rotate-12 blur-[4px] opacity-70 mix-blend-screen" 
       />
       <motion.img 
         style={{ y: yFast }} 
-        src="/project3-assets/burgundy_rose.png" 
+        src={theme.assets.secondaryFlower} 
         alt="" 
         className="absolute top-[55%] -right-[5%] w-[240px] md:w-[320px] rotate-45 blur-[2px] opacity-80 mix-blend-screen" 
       />
       <motion.img 
         style={{ y: yMedium }} 
-        src="/project3-assets/marigold_petals.png" 
+        src={theme.assets.accentPetals} 
         alt="" 
-        className="absolute top-[25%] right-[10%] w-[120px] md:w-[160px] rotate-[120deg] opacity-60" 
+        className={`absolute top-[25%] right-[10%] w-[120px] md:w-[160px] rotate-[120deg] opacity-60${theme.assets.blendScreen ? " mix-blend-screen" : ""}`} 
       />
       <motion.img 
         style={{ y: ySlow }} 
-        src="/project3-assets/marigold_petals.png" 
+        src={theme.assets.accentPetals} 
         alt="" 
-        className="absolute top-[65%] left-[12%] w-[140px] md:w-[200px] -rotate-45 blur-[1px] opacity-70" 
+        className={`absolute top-[65%] left-[12%] w-[140px] md:w-[200px] -rotate-45 blur-[1px] opacity-70${theme.assets.blendScreen ? " mix-blend-screen" : ""}`} 
       />
     </div>
   );
 }
 
-export function CountdownSection({ wedding }: { wedding?: WeddingRecord }) {
+export function CountdownSection({
+  wedding,
+  theme = GRAND_PALACE_THEME,
+}: {
+  wedding?: WeddingRecord;
+  theme?: Project3Theme;
+}) {
   const [timeLeft, setTimeLeft] = useState({
     days: { str: "00", progress: 1 },
     hours: { str: "00", progress: 1 },
@@ -157,8 +164,11 @@ export function CountdownSection({ wedding }: { wedding?: WeddingRecord }) {
   }, []);
 
   return (
-    <section className="relative w-full overflow-hidden bg-[#09202b] pt-32 pb-40 flex flex-col items-center justify-center z-20">
-      <FloralParallaxBackground />
+    <section
+      className="relative w-full overflow-hidden pt-32 pb-40 flex flex-col items-center justify-center z-20"
+      style={{ backgroundColor: theme.sectionBgColor }}
+    >
+      <FloralParallaxBackground theme={theme} />
       {/* Decorative separator matching the theme */}
       <div className="absolute top-0 w-full flex justify-center mt-8">
         <svg width="200" height="20" viewBox="0 0 200 20" fill="none" className="opacity-40">

@@ -3,8 +3,16 @@
 import { motion, Variants } from "framer-motion";
 import { WeddingRecord } from "@/types/wedding";
 import { t } from "@/lib/i18n";
+import { GRAND_PALACE_THEME, Project3Theme } from "@/components/templates/project3/theme";
 
-export function InvitationSection({ wedding }: { wedding?: WeddingRecord }) {
+export function InvitationSection({
+  wedding,
+  theme = GRAND_PALACE_THEME,
+}: {
+  wedding?: WeddingRecord;
+  theme?: Project3Theme;
+}) {
+  const blendClass = theme.assets.blendScreen ? " mix-blend-screen" : "";
   const rawHashtag = wedding?.hashtag?.trim();
   const hasHashtag = Boolean(rawHashtag && rawHashtag.length > 0);
   const formattedHashtag = rawHashtag
@@ -22,15 +30,15 @@ export function InvitationSection({ wedding }: { wedding?: WeddingRecord }) {
 
   return (
     <section id="invitation" className="relative overflow-hidden bg-transparent pb-[200px] mt-[20vh] lg:mt-[calc(143vw-100vh-100px)] z-10">
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#1e5064]/35 to-transparent pointer-events-none"></div>
+      <div className={`absolute inset-0 bg-gradient-to-b from-transparent ${theme.invitationTintClass} to-transparent pointer-events-none`}></div>
 
       {/* Floating Petals (can be animated later) */}
-      <img loading="lazy" alt="" src="/project3-assets/champagne_lotus.png" className="absolute left-[3%] top-[10%] w-[clamp(60px,14vw,140px)] opacity-75 blur-[1px] pointer-events-none -rotate-12" />
-      <img loading="lazy" alt="" src="/project3-assets/burgundy_rose.png" className="absolute right-[4%] top-[18%] w-[clamp(45px,11vw,110px)] opacity-60 blur-[2px] pointer-events-none rotate-[30deg]" />
-      <img loading="lazy" alt="" src="/project3-assets/marigold_petals.png" className="absolute left-[8%] bottom-[30%] w-[clamp(70px,18vw,180px)] opacity-85 drop-shadow-md pointer-events-none z-[2] -rotate-45" />
-      <img loading="lazy" alt="" src="/project3-assets/champagne_lotus.png" className="absolute right-[5%] bottom-[15%] w-[clamp(50px,12vw,120px)] opacity-65 blur-[1px] pointer-events-none rotate-60" />
+      <img loading="lazy" alt="" src={theme.assets.primaryFlower} className={`absolute left-[3%] top-[10%] w-[clamp(60px,14vw,140px)] opacity-75 blur-[1px] pointer-events-none -rotate-12${blendClass}`} />
+      <img loading="lazy" alt="" src={theme.assets.secondaryFlower} className={`absolute right-[4%] top-[18%] w-[clamp(45px,11vw,110px)] opacity-60 blur-[2px] pointer-events-none rotate-[30deg]${blendClass}`} />
+      <img loading="lazy" alt="" src={theme.assets.accentPetals} className={`absolute left-[8%] bottom-[30%] w-[clamp(70px,18vw,180px)] opacity-85 drop-shadow-md pointer-events-none z-[2] -rotate-45${blendClass}`} />
+      <img loading="lazy" alt="" src={theme.assets.primaryFlower} className={`absolute right-[5%] bottom-[15%] w-[clamp(50px,12vw,120px)] opacity-65 blur-[1px] pointer-events-none rotate-60${blendClass}`} />
 
-      <div className="relative max-w-[560px] mx-auto mt-[clamp(160px,25vh,220px)] px-4 md:px-7 pb-[clamp(40px,8vh,80px)] flex flex-col items-center text-center text-white">
+      <div className={`relative max-w-[560px] mx-auto ${theme.id === "crimson-sunset-beach" ? "mt-[clamp(360px,48vh,520px)]" : "mt-[clamp(160px,25vh,220px)]"} px-4 md:px-7 pb-[clamp(40px,8vh,80px)] flex flex-col items-center text-center text-white`}>
 
         <motion.img 
           initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-100px" }} variants={revealVariants}
@@ -46,13 +54,13 @@ export function InvitationSection({ wedding }: { wedding?: WeddingRecord }) {
           <span dangerouslySetInnerHTML={{ __html: t("heavenlyBlessings", wedding?.language).replace('\n', '<br/>') }} />
         </motion.p>
 
-        {/* Ornate Gold Flourish Divider */}
+        {/* Ornate Flourish Divider */}
         <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={revealVariants} className="flex items-center justify-center gap-[clamp(10px,3vw,24px)] my-12 w-full">
-          <span className="flex-1 h-[1px] max-w-[120px] bg-gradient-to-r from-transparent to-[#C8912A]/50"></span>
-          <img loading="lazy" src="/project3-assets/burgundy_rose.png" alt="Rose" className="w-[clamp(30px,6vw,45px)] opacity-85 drop-shadow-md -rotate-15" />
-          <img loading="lazy" src="/project3-assets/champagne_lotus.png" alt="Lotus" className="w-[clamp(50px,9vw,75px)] opacity-95 drop-shadow-[0_0_12px_rgba(255,248,220,0.4)]" />
-          <img loading="lazy" src="/project3-assets/burgundy_rose.png" alt="Rose" className="w-[clamp(30px,6vw,45px)] opacity-85 drop-shadow-md rotate-15 -scale-x-100" />
-          <span className="flex-1 h-[1px] max-w-[120px] bg-gradient-to-r from-[#C8912A]/50 to-transparent"></span>
+          <span className="flex-1 h-[1px] max-w-[120px]" style={{ background: `linear-gradient(to right, transparent, ${theme.accentPrimary}80)` }}></span>
+          <img loading="lazy" src={theme.assets.secondaryFlower} alt="" className={`w-[clamp(30px,6vw,45px)] opacity-85 drop-shadow-md -rotate-15${blendClass}`} />
+          <img loading="lazy" src={theme.assets.primaryFlower} alt="" className={`w-[clamp(50px,9vw,75px)] opacity-95 drop-shadow-[0_0_12px_rgba(255,248,220,0.4)]${blendClass}`} />
+          <img loading="lazy" src={theme.assets.secondaryFlower} alt="" className={`w-[clamp(30px,6vw,45px)] opacity-85 drop-shadow-md rotate-15 -scale-x-100${blendClass}`} />
+          <span className="flex-1 h-[1px] max-w-[120px]" style={{ background: `linear-gradient(to left, transparent, ${theme.accentPrimary}80)` }}></span>
         </motion.div>
 
         <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={revealVariants} className="font-montserrat text-[clamp(18px,5vw,28px)] tracking-[5px] text-[#FFF8DC]/85 uppercase mb-4 md:mb-6">

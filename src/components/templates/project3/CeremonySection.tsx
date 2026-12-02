@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { t } from "@/lib/i18n";
 import { WeddingRecord } from "@/types/wedding";
 import { formatTime12, timeTo24h, getEventDisplayName } from "@/lib/utils";
+import { GRAND_PALACE_THEME, Project3Theme } from "@/components/templates/project3/theme";
 
 const sparkles = [
   { left: "15%", top: "20%", delay: "0s", duration: "2.5s", char: "✦" },
@@ -171,7 +172,16 @@ interface DateGroup {
   events: CeremonyItem[];
 }
 
-export function CeremonySection({ events, language }: { events: WeddingRecord["events"]; language?: "en" | "hi" }) {
+export function CeremonySection({
+  events,
+  language,
+  theme = GRAND_PALACE_THEME,
+}: {
+  events: WeddingRecord["events"];
+  language?: "en" | "hi";
+  theme?: Project3Theme;
+}) {
+  const blendClass = theme.assets.blendScreen ? " mix-blend-screen" : "";
   // Use DB events if provided, otherwise fallback to hardcoded ceremonies
   const activeCeremonies: CeremonyItem[] = events && events.length > 0 
     ? [...events]
@@ -237,7 +247,7 @@ export function CeremonySection({ events, language }: { events: WeddingRecord["e
       id="cer" 
       className="relative z-20 w-full mt-[-160px] md:mt-[-200px]"
       style={{
-        background: 'linear-gradient(180deg, var(--cer-bg-transparent, rgba(9,32,43,0)) 0%, var(--cer-bg-color, #09202b) var(--cer-bg-stop, 200px), var(--cer-bg-color, #09202b) 100%)'
+        background: `linear-gradient(180deg, ${theme.sectionBgTransparent} 0%, ${theme.sectionBgColor} var(--cer-bg-stop, 200px), ${theme.sectionBgColor} 100%)`
       }}
     >
       {/* Background Fireflies Layer (Ambient) */}
@@ -273,19 +283,19 @@ export function CeremonySection({ events, language }: { events: WeddingRecord["e
           <div className="absolute w-[160px] md:w-[180px] h-[160px] md:h-[180px] border-2 border-dashed border-[#C8912A]/40 rounded-full animate-[spin_30s_linear_infinite]"></div>
           <div className="absolute w-[220px] md:w-[240px] h-[220px] md:h-[240px] border border-[#C8912A]/20 rounded-full animate-[spin_40s_linear_infinite_reverse]"></div>
           
-          {/* Center Lotus */}
-          <img loading="lazy" src="/project3-assets/champagne_lotus.png" alt="Lotus" className="absolute w-[clamp(75px,12vw,110px)] z-[2] md:drop-shadow-[0_0_25px_rgba(200,145,42,0.6)] animate-bob" />
+          {/* Center Flower */}
+          <img loading="lazy" src={theme.assets.primaryFlower} alt="Center Blossom" className={`absolute w-[clamp(75px,12vw,110px)] z-[2] md:drop-shadow-[0_0_25px_rgba(200,145,42,0.6)] animate-bob${blendClass}`} />
           
-          {/* Orbiting Roses */}
+          {/* Orbiting Secondary Flowers */}
           <div className="absolute w-[160px] md:w-[180px] h-[160px] md:h-[180px] animate-[spin_25s_linear_infinite]">
-            <img loading="lazy" src="/project3-assets/burgundy_rose.png" className="absolute top-[-15px] left-[calc(50%-15px)] w-[30px] rotate-0 md:drop-shadow-md" />
-            <img loading="lazy" src="/project3-assets/burgundy_rose.png" className="absolute bottom-[-15px] left-[calc(50%-15px)] w-[30px] rotate-180 md:drop-shadow-md" />
+            <img loading="lazy" src={theme.assets.secondaryFlower} alt="" className={`absolute top-[-15px] left-[calc(50%-15px)] w-[30px] rotate-0 md:drop-shadow-md${blendClass}`} />
+            <img loading="lazy" src={theme.assets.secondaryFlower} alt="" className={`absolute bottom-[-15px] left-[calc(50%-15px)] w-[30px] rotate-180 md:drop-shadow-md${blendClass}`} />
           </div>
           
-          {/* Outer Orbiting Marigolds */}
+          {/* Outer Orbiting Petals/Fronds */}
           <div className="absolute w-[250px] md:w-[280px] h-[250px] md:h-[280px] animate-[spin_35s_linear_infinite_reverse]">
-            <img loading="lazy" src="/project3-assets/marigold_petals.png" className="absolute top-[10%] right-[10%] w-[40px] md:w-[45px] opacity-80 md:drop-shadow-sm" />
-            <img loading="lazy" src="/project3-assets/marigold_petals.png" className="absolute bottom-[10%] left-[10%] w-[40px] md:w-[45px] opacity-80 rotate-180 md:drop-shadow-sm" />
+            <img loading="lazy" src={theme.assets.accentPetals} alt="" className={`absolute top-[10%] right-[10%] w-[40px] md:w-[45px] opacity-80 md:drop-shadow-sm${blendClass}`} />
+            <img loading="lazy" src={theme.assets.accentPetals} alt="" className={`absolute bottom-[10%] left-[10%] w-[40px] md:w-[45px] opacity-80 rotate-180 md:drop-shadow-sm${blendClass}`} />
           </div>
 
           {/* Elegant single line passing behind the lotus */}

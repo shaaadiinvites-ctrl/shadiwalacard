@@ -97,6 +97,73 @@ h1, h2, h3, h4, h5, h6 {
   }
 }
 
+/* Sunset Beach Background Exact Positioning */
+.beach-bg-responsive {
+  background-position: center top;
+  background-size: 100vw auto;
+  -webkit-mask-image: linear-gradient(to bottom, black 105vw, transparent 170vw);
+  mask-image: linear-gradient(to bottom, black 105vw, transparent 170vw);
+}
+
+@media (max-width: 1024px) {
+  .beach-bg-responsive {
+    background-position: center 120px;
+    background-size: 150vw auto;
+    -webkit-mask-image: linear-gradient(to bottom, black 150vw, transparent 250vw);
+    mask-image: linear-gradient(to bottom, black 150vw, transparent 250vw);
+  }
+}
+
+@media (max-width: 600px) {
+  .beach-bg-responsive {
+    background-position: center 220px;
+    background-size: 185vw auto;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 180px, black 320px, black 220vw, transparent 320vw);
+    mask-image: linear-gradient(to bottom, transparent 180px, black 320px, black 220vw, transparent 320vw);
+  }
+}
+
+/* Crimson Sunset Beach Desktop (beach-image3y-copy-123: 2400x4387) vs Mobile (tall portrait) */
+.crimson-beach-bg-responsive {
+  background-image: url("/crimson-sunset-assets/beach-image3y-copy-123.jpg");
+  background-position: center top;
+  background-size: 100vw auto;
+  -webkit-mask-image: linear-gradient(to bottom, black 138vw, transparent 182vw);
+  mask-image: linear-gradient(to bottom, black 138vw, transparent 182vw);
+}
+
+.crimson-hero-scrim {
+  background: radial-gradient(ellipse 68% 48% at 50% 44%, rgba(255, 244, 232, 0.34) 0%, rgba(255, 234, 214, 0.14) 55%, transparent 80%);
+}
+.crimson-hero-names {
+  color: #4A0518;
+  text-shadow: 0 2px 16px rgba(255, 245, 232, 0.85), 0 1px 3px rgba(255, 248, 240, 0.70);
+}
+.crimson-hero-weds {
+  color: #7C2D12;
+  text-shadow: 0 2px 14px rgba(255, 245, 232, 0.85);
+}
+
+@media (max-width: 1024px) {
+  .crimson-beach-bg-responsive {
+    background-image: url("/crimson-sunset-assets/beach-image3y-copy.webp");
+    background-position: center top;
+    background-size: 145vw auto;
+    -webkit-mask-image: linear-gradient(to bottom, black 260vw, transparent 345vw);
+    mask-image: linear-gradient(to bottom, black 260vw, transparent 345vw);
+  }
+}
+
+@media (max-width: 600px) {
+  .crimson-beach-bg-responsive {
+    background-image: url("/crimson-sunset-assets/beach-image3y-copy.webp");
+    background-position: center top;
+    background-size: 185vw auto;
+    -webkit-mask-image: linear-gradient(to bottom, black 340vw, transparent 440vw);
+    mask-image: linear-gradient(to bottom, black 340vw, transparent 440vw);
+  }
+}
+
 
 
 

@@ -1,8 +1,15 @@
 import { WeddingRecord } from "@/types/wedding";
 import { clsx } from "clsx";
 import { t } from "@/lib/i18n";
+import { GRAND_PALACE_THEME, Project3Theme } from "@/components/templates/project3/theme";
 
-export function FooterSection({ wedding }: { wedding?: WeddingRecord }) {
+export function FooterSection({
+  wedding,
+  theme = GRAND_PALACE_THEME,
+}: {
+  wedding?: WeddingRecord;
+  theme?: Project3Theme;
+}) {
   const isBrideFirst = wedding?.name_order === "bride_first";
   const firstName = isBrideFirst ? wedding?.bride_name : wedding?.groom_name;
   const secondName = isBrideFirst ? wedding?.groom_name : wedding?.bride_name;
@@ -104,11 +111,18 @@ export function FooterSection({ wedding }: { wedding?: WeddingRecord }) {
         </div>
       </div>
 
-      {/* Background Palace Image: Preserves natural aspect ratio so top domes are NEVER cropped */}
+      {/* Background Architecture Image: Preserves natural aspect ratio so top domes/canopy are NEVER cropped */}
       <img 
-        src="/project3-assets/footer_Image.png"
-        alt="Grand Palace"
-        className="relative z-0 w-full h-auto object-contain object-bottom pointer-events-none select-none drop-shadow-2xl"
+        src={theme.footerImage}
+        alt={theme.footerImageAlt}
+        className="relative z-0 w-full h-auto object-contain object-bottom pointer-events-none select-none drop-shadow-2xl mb-2 md:mb-4"
+        style={{
+          ...(theme.footerBlendMode ? { mixBlendMode: theme.footerBlendMode as any } : {}),
+          ...(theme.id !== "grand-palace" ? {
+            WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, black 10%)",
+            maskImage: "linear-gradient(to bottom, transparent 0%, black 10%)",
+          } : {})
+        }}
       />
     </div>
   );

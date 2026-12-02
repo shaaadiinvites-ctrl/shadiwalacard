@@ -2,46 +2,49 @@
 
 import { useEffect, useRef } from "react";
 import { useScroll, useSpring, useAnimationFrame } from "framer-motion";
+import { GRAND_PALACE_THEME, Project3Theme } from "@/components/templates/project3/theme";
 
-const flowersData = [
+type FlowerSlot = "primary" | "secondary" | "accent";
+
+const flowersData: { slot: FlowerSlot; className: string; rot: number; amp: number; k: number }[] = [
   // Top Left Cluster
-  { src: "/project3-assets/burgundy_rose.png", className: "absolute left-[8%] md:left-[2%] top-[2%] w-[clamp(80px,18vw,220px)] md:drop-shadow-[0_10px_20px_rgba(0,0,0,0.15)] z-10", rot: 15, amp: 15, k: 0.65 },
-  { src: "/project3-assets/champagne_lotus.png", className: "absolute left-[15%] md:left-[12%] top-[-2%] w-[clamp(45px,11vw,120px)] opacity-80 md:blur-[1px] z-[3]", rot: -25, amp: 10, k: 0.4 },
-  { src: "/project3-assets/marigold_petals.png", className: "absolute left-[20%] md:left-[18%] top-[12%] w-[clamp(30px,7vw,75px)] opacity-50 md:blur-[3px] z-[-1]", rot: 45, amp: 20, k: 0.15 },
+  { slot: "secondary", className: "absolute left-[8%] md:left-[2%] top-[2%] w-[clamp(80px,18vw,220px)] md:drop-shadow-[0_10px_20px_rgba(0,0,0,0.15)] z-10", rot: 15, amp: 15, k: 0.65 },
+  { slot: "primary", className: "absolute left-[15%] md:left-[12%] top-[-2%] w-[clamp(45px,11vw,120px)] opacity-80 md:blur-[1px] z-[3]", rot: -25, amp: 10, k: 0.4 },
+  { slot: "accent", className: "absolute left-[20%] md:left-[18%] top-[12%] w-[clamp(30px,7vw,75px)] opacity-50 md:blur-[3px] z-[-1]", rot: 45, amp: 20, k: 0.15 },
 
   // Top Right Cluster
-  { src: "/project3-assets/marigold_petals.png", className: "absolute right-[8%] md:right-[4%] top-[5%] w-[clamp(60px,13vw,150px)] opacity-85 md:drop-shadow-[0_10px_20px_rgba(0,0,0,0.15)] z-10", rot: -15, amp: 12, k: 0.5 },
-  { src: "/project3-assets/burgundy_rose.png", className: "absolute right-[15%] md:right-[12%] top-[1%] w-[clamp(35px,8vw,90px)] opacity-60 md:blur-[2px] z-[-1]", rot: 70, amp: 18, k: 0.25 },
+  { slot: "accent", className: "absolute right-[8%] md:right-[4%] top-[5%] w-[clamp(60px,13vw,150px)] opacity-85 md:drop-shadow-[0_10px_20px_rgba(0,0,0,0.15)] z-10", rot: -15, amp: 12, k: 0.5 },
+  { slot: "secondary", className: "absolute right-[15%] md:right-[12%] top-[1%] w-[clamp(35px,8vw,90px)] opacity-60 md:blur-[2px] z-[-1]", rot: 70, amp: 18, k: 0.25 },
 
   // Top Center
-  { src: "/project3-assets/champagne_lotus.png", className: "absolute left-[45%] top-[10%] w-[clamp(40px,9vw,110px)] opacity-60 md:blur-[1px] z-[3]", rot: -15, amp: 10, k: 0.4 },
-  { src: "/project3-assets/marigold_petals.png", className: "absolute left-[55%] top-[16%] w-[clamp(30px,7vw,85px)] opacity-45 md:blur-[3px] z-[-1]", rot: 55, amp: 15, k: 0.1 },
+  { slot: "primary", className: "absolute left-[45%] top-[10%] w-[clamp(40px,9vw,110px)] opacity-60 md:blur-[1px] z-[3]", rot: -15, amp: 10, k: 0.4 },
+  { slot: "accent", className: "absolute left-[55%] top-[16%] w-[clamp(30px,7vw,85px)] opacity-45 md:blur-[3px] z-[-1]", rot: 55, amp: 15, k: 0.1 },
 
   // User Marker: Massive Left Swirl
-  { src: "/project3-assets/burgundy_rose.png", className: "absolute left-[12%] md:left-[10%] top-[40%] w-[clamp(70px,16vw,180px)] opacity-85 md:drop-shadow-[0_10px_20px_rgba(0,0,0,0.15)] z-10", rot: -25, amp: 20, k: 0.75 },
-  { src: "/project3-assets/champagne_lotus.png", className: "absolute left-[8%] md:left-[5%] top-[32%] w-[clamp(45px,11vw,120px)] opacity-70 md:blur-[1px] z-[3]", rot: 15, amp: 12, k: 0.5 },
-  { src: "/project3-assets/marigold_petals.png", className: "absolute left-[20%] md:left-[18%] top-[50%] w-[clamp(35px,8vw,90px)] opacity-50 md:blur-[2px] z-[-1]", rot: 60, amp: 25, k: 0.2 },
+  { slot: "secondary", className: "absolute left-[12%] md:left-[10%] top-[40%] w-[clamp(70px,16vw,180px)] opacity-85 md:drop-shadow-[0_10px_20px_rgba(0,0,0,0.15)] z-10", rot: -25, amp: 20, k: 0.75 },
+  { slot: "primary", className: "absolute left-[8%] md:left-[5%] top-[32%] w-[clamp(45px,11vw,120px)] opacity-70 md:blur-[1px] z-[3]", rot: 15, amp: 12, k: 0.5 },
+  { slot: "accent", className: "absolute left-[20%] md:left-[18%] top-[50%] w-[clamp(35px,8vw,90px)] opacity-50 md:blur-[2px] z-[-1]", rot: 60, amp: 25, k: 0.2 },
 
   // User Marker: Large Right Circle
-  { src: "/project3-assets/champagne_lotus.png", className: "absolute right-[15%] md:right-[12%] top-[45%] w-[clamp(60px,14vw,150px)] opacity-80 md:drop-shadow-[0_10px_20px_rgba(0,0,0,0.15)] z-10", rot: 35, amp: 15, k: 0.6 },
-  { src: "/project3-assets/burgundy_rose.png", className: "absolute right-[10%] md:right-[6%] top-[52%] w-[clamp(40px,9vw,95px)] opacity-60 md:blur-[2px] z-[-1]", rot: -15, amp: 10, k: 0.2 },
+  { slot: "primary", className: "absolute right-[15%] md:right-[12%] top-[45%] w-[clamp(60px,14vw,150px)] opacity-80 md:drop-shadow-[0_10px_20px_rgba(0,0,0,0.15)] z-10", rot: 35, amp: 15, k: 0.6 },
+  { slot: "secondary", className: "absolute right-[10%] md:right-[6%] top-[52%] w-[clamp(40px,9vw,95px)] opacity-60 md:blur-[2px] z-[-1]", rot: -15, amp: 10, k: 0.2 },
 
   // Mid-Right
-  { src: "/project3-assets/champagne_lotus.png", className: "absolute right-[10%] md:right-[6%] top-[22%] w-[clamp(85px,20vw,240px)] md:drop-shadow-[0_10px_20px_rgba(0,0,0,0.15)] z-10", rot: -30, amp: 18, k: 0.7 },
-  { src: "/project3-assets/marigold_petals.png", className: "absolute right-[20%] md:right-[16%] top-[26%] w-[clamp(25px,6vw,70px)] opacity-45 md:blur-[4px] z-[-1]", rot: 120, amp: 22, k: 0.15 },
+  { slot: "primary", className: "absolute right-[10%] md:right-[6%] top-[22%] w-[clamp(85px,20vw,240px)] md:drop-shadow-[0_10px_20px_rgba(0,0,0,0.15)] z-10", rot: -30, amp: 18, k: 0.7 },
+  { slot: "accent", className: "absolute right-[20%] md:right-[16%] top-[26%] w-[clamp(25px,6vw,70px)] opacity-45 md:blur-[4px] z-[-1]", rot: 120, amp: 22, k: 0.15 },
 
   // Bottom Left
-  { src: "/project3-assets/champagne_lotus.png", className: "absolute left-[10%] md:left-[2%] top-[78%] w-[clamp(90px,22vw,260px)] md:drop-shadow-[0_10px_25px_rgba(0,0,0,0.2)] z-10", rot: 50, amp: 15, k: 0.8 },
-  { src: "/project3-assets/burgundy_rose.png", className: "absolute left-[20%] md:left-[16%] top-[85%] w-[clamp(35px,9vw,95px)] opacity-60 md:blur-[2px] z-[-1]", rot: -60, amp: 12, k: 0.4 },
-  { src: "/project3-assets/marigold_petals.png", className: "absolute left-[12%] md:left-[6%] top-[65%] w-[clamp(50px,12vw,140px)] opacity-75 z-[3]", rot: 85, amp: 10, k: 0.6 },
+  { slot: "primary", className: "absolute left-[10%] md:left-[2%] top-[78%] w-[clamp(90px,22vw,260px)] md:drop-shadow-[0_10px_25px_rgba(0,0,0,0.2)] z-10", rot: 50, amp: 15, k: 0.8 },
+  { slot: "secondary", className: "absolute left-[20%] md:left-[16%] top-[85%] w-[clamp(35px,9vw,95px)] opacity-60 md:blur-[2px] z-[-1]", rot: -60, amp: 12, k: 0.4 },
+  { slot: "accent", className: "absolute left-[12%] md:left-[6%] top-[65%] w-[clamp(50px,12vw,140px)] opacity-75 z-[3]", rot: 85, amp: 10, k: 0.6 },
 
   // Bottom Right
-  { src: "/project3-assets/burgundy_rose.png", className: "absolute right-[10%] md:right-[5%] top-[82%] w-[clamp(75px,18vw,210px)] md:drop-shadow-[0_10px_20px_rgba(0,0,0,0.15)] z-10", rot: -10, amp: 20, k: 0.75 },
-  { src: "/project3-assets/champagne_lotus.png", className: "absolute right-[20%] md:right-[16%] top-[86%] w-[clamp(50px,12vw,130px)] opacity-80 z-[3]", rot: 35, amp: 12, k: 0.5 },
-  { src: "/project3-assets/marigold_petals.png", className: "absolute right-[28%] md:right-[24%] top-[92%] w-[clamp(30px,7vw,80px)] opacity-50 md:blur-[3px] z-[-1]", rot: -80, amp: 18, k: 0.2 },
+  { slot: "secondary", className: "absolute right-[10%] md:right-[5%] top-[82%] w-[clamp(75px,18vw,210px)] md:drop-shadow-[0_10px_20px_rgba(0,0,0,0.15)] z-10", rot: -10, amp: 20, k: 0.75 },
+  { slot: "primary", className: "absolute right-[20%] md:right-[16%] top-[86%] w-[clamp(50px,12vw,130px)] opacity-80 z-[3]", rot: 35, amp: 12, k: 0.5 },
+  { slot: "accent", className: "absolute right-[28%] md:right-[24%] top-[92%] w-[clamp(30px,7vw,80px)] opacity-50 md:blur-[3px] z-[-1]", rot: -80, amp: 18, k: 0.2 },
 ];
 
-export function FlowersOverlay() {
+export function FlowersOverlay({ theme = GRAND_PALACE_THEME }: { theme?: Project3Theme }) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   const { scrollY } = useScroll();
@@ -87,14 +90,20 @@ export function FlowersOverlay() {
     }
   });
 
+  const resolveSrc = (slot: FlowerSlot) => {
+    if (slot === "primary") return theme.assets.primaryFlower;
+    if (slot === "secondary") return theme.assets.secondaryFlower;
+    return theme.assets.accentPetals;
+  };
+
   return (
     <div ref={containerRef} className="absolute left-0 top-0 w-full h-[100vh] pointer-events-none z-[5]">
       {flowersData.map((f, i) => (
         <img 
           key={i}
-          src={f.src}
+          src={resolveSrc(f.slot)}
           alt=""
-          className={f.className}
+          className={`${f.className}${theme.assets.blendScreen ? " mix-blend-screen" : ""}`}
           style={{ transform: `rotate(${f.rot}deg)`, willChange: 'transform' }}
         />
       ))}

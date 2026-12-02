@@ -8,6 +8,7 @@ export interface RubyCurtainOverlayProps {
   wedding?: WeddingRecord;
   coupleInitials?: string;
   hashtag?: string;
+  variant?: "ruby-velvet" | "chiffon-sunset";
   onOpened?: () => void;
 }
 
@@ -59,6 +60,7 @@ uniform vec2 u_resolution;
 uniform float u_time;
 uniform float u_open_progress;
 uniform float u_fade;
+uniform float u_is_chiffon;
 
 void main() {
   // Normalized UV coordinates: (0,0) at bottom-left to (1,1) at top-right
@@ -121,14 +123,27 @@ void main() {
                   + cos(xFold * 50.0 + 1.2) * 0.26 * 50.0
                   + cos(xFold * 98.0 + 2.5) * 0.12 * 98.0;
 
-  // Velvet Color Spectrum:
-  // Crease ambient occlusion: #080002
-  // Deep crimson velvet body: #5e0615
-  // Grazing-angle nap sheen: #b80d2d to #e61940
-  vec3 cValley = vec3(8.0 / 255.0, 0.0 / 255.0, 2.0 / 255.0) / valleyDarkness;
-  vec3 cBody   = vec3(94.0 / 255.0, 6.0 / 255.0, 21.0 / 255.0);
-  vec3 cSheen  = vec3(184.0 / 255.0, 13.0 / 255.0, 45.0 / 255.0);
-  vec3 cPeak   = vec3(230.0 / 255.0, 25.0 / 255.0, 64.0 / 255.0);
+  // Velvet vs. Light Chiffon Chunni Color Spectrum
+  vec3 cValley = mix(
+    vec3(8.0 / 255.0, 0.0 / 255.0, 2.0 / 255.0) / valleyDarkness,
+    vec3(156.0 / 255.0, 108.0 / 255.0, 106.0 / 255.0) / (0.85 + 0.15 * valleyDarkness),
+    u_is_chiffon
+  );
+  vec3 cBody = mix(
+    vec3(94.0 / 255.0, 6.0 / 255.0, 21.0 / 255.0),
+    vec3(232.0 / 255.0, 182.0 / 255.0, 168.0 / 255.0),
+    u_is_chiffon
+  );
+  vec3 cSheen = mix(
+    vec3(184.0 / 255.0, 13.0 / 255.0, 45.0 / 255.0),
+    vec3(255.0 / 255.0, 236.0 / 255.0, 224.0 / 255.0),
+    u_is_chiffon
+  );
+  vec3 cPeak = mix(
+    vec3(230.0 / 255.0, 25.0 / 255.0, 64.0 / 255.0),
+    vec3(255.0 / 255.0, 248.0 / 255.0, 236.0 / 255.0),
+    u_is_chiffon
+  );
 
   vec3 col;
   if (foldHeight < -0.15) {
@@ -142,39 +157,47 @@ void main() {
     col = mix(cSheen, cPeak, clamp(t, 0.0, 1.0));
   }
 
-  // Velvet Fresnel Rim Grazing Sheen along fold ridges
+  // Fresnel Rim Grazing Sheen along fold ridges
   float rim = abs(foldSlope) * 0.012;
   col += cPeak * clamp(rim, 0.0, 0.35);
 
-  // Radial Overhead Theater Spotlight centered at (0.5, 0.52)
+  // Radial Overhead Spotlight centered at (0.5, 0.52)
   vec2 spotDelta = (uv - vec2(0.5, 0.52)) * vec2(1.15, 1.4);
   float spotDist = length(spotDelta);
   float spotLight = smoothstep(0.85, 0.08, spotDist);
-  // Cinema falloff: center stage glows deep crimson (#5e0615), edges into cinema black (#040001)
-  col *= (0.05 + 0.95 * spotLight);
+  col *= mix(0.05 + 0.95 * spotLight, 0.70 + 0.30 * spotLight, u_is_chiffon);
 
-  // Top valance ceiling track shadow (top 20%)
+  // Top valance shadow (top 20%)
   float valanceShadow = smoothstep(1.0, 0.80, uv.y);
-  col *= (0.35 + 0.65 * valanceShadow);
+  col *= mix(0.35 + 0.65 * valanceShadow, 0.78 + 0.22 * valanceShadow, u_is_chiffon);
 
-  // Bottom floor stage shadow (bottom 20%)
+  // Bottom floor shadow (bottom 20%)
   float floorShadow = smoothstep(0.0, 0.20, uv.y);
-  col *= (0.30 + 0.70 * floorShadow);
+  col *= mix(0.30 + 0.70 * floorShadow, 0.75 + 0.25 * floorShadow, u_is_chiffon);
 
-  // Outer left & right 20% perimeter theater shadow into cinema black (#040001)
+  // Outer left & right 20% perimeter vignette
   float sideEdgeDist = abs(uv.x - 0.5) * 2.0;
   float sideVignette = smoothstep(1.0, 0.58, sideEdgeDist);
-  col *= (0.10 + 0.90 * sideVignette);
+  col *= mix(0.10 + 0.90 * sideVignette, 0.65 + 0.35 * sideVignette, u_is_chiffon);
 
   // Subtle per-pixel fabric weave noise (3%) to eliminate banding
   float noise = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
   col += (noise - 0.5) * 0.03;
 
-  gl_FragColor = vec4(col, u_fade);
+  // Sheer chiffon translucency vs. opaque velvet
+  float chiffonAlpha = u_fade * clamp(0.88 - foldHeight * 0.07, 0.76, 0.95);
+  float outAlpha = mix(u_fade, chiffonAlpha, u_is_chiffon);
+
+  gl_FragColor = vec4(col, outAlpha);
 }
 `;
 
-export default function RubyCurtainOverlay({ wedding, onOpened }: RubyCurtainOverlayProps) {
+export default function RubyCurtainOverlay({
+  wedding,
+  variant = "ruby-velvet",
+  onOpened,
+}: RubyCurtainOverlayProps) {
+  const isChiffon = variant === "chiffon-sunset";
   const isBrideFirst = wedding?.name_order === "bride_first";
   const firstName = isBrideFirst ? wedding?.bride_name : wedding?.groom_name;
   const secondName = isBrideFirst ? wedding?.groom_name : wedding?.bride_name;
@@ -327,6 +350,7 @@ export default function RubyCurtainOverlay({ wedding, onOpened }: RubyCurtainOve
     let uTimeLoc: WebGLUniformLocation | null = null;
     let uOpenProgressLoc: WebGLUniformLocation | null = null;
     let uFadeLoc: WebGLUniformLocation | null = null;
+    let uIsChiffonLoc: WebGLUniformLocation | null = null;
 
     if (gl) {
       const compileShader = (type: number, src: string) => {
@@ -358,6 +382,7 @@ export default function RubyCurtainOverlay({ wedding, onOpened }: RubyCurtainOve
             uTimeLoc = gl.getUniformLocation(program, "u_time");
             uOpenProgressLoc = gl.getUniformLocation(program, "u_open_progress");
             uFadeLoc = gl.getUniformLocation(program, "u_fade");
+            uIsChiffonLoc = gl.getUniformLocation(program, "u_is_chiffon");
 
             // Fullscreen quad buffer
             const quadBuffer = gl.createBuffer();
@@ -414,8 +439,12 @@ export default function RubyCurtainOverlay({ wedding, onOpened }: RubyCurtainOve
     const particles: Particle[] = [];
 
     // Crisp faceted metallic sequin palette
-    const sequinColors = ["#800517", "#b80a24", "#e61538", "#ff3b61"];
-    const glintColors = ["#fff0f3", "#fde68a", "#ffffff"];
+    const sequinColors = isChiffon
+      ? ["#fff5eb", "#fde68a", "#fbcfe8", "#fed7aa"]
+      : ["#800517", "#b80a24", "#e61538", "#ff3b61"];
+    const glintColors = isChiffon
+      ? ["#ffffff", "#fef3c7", "#fff1f2"]
+      : ["#fff0f3", "#fde68a", "#ffffff"];
 
     const cellW = width / cols;
     const cellH = height / rows;
@@ -539,8 +568,8 @@ export default function RubyCurtainOverlay({ wedding, onOpened }: RubyCurtainOve
         }
       }
 
-      // t = 3.4s: Gentle 0.8s dissolve fade-out begins
-      if (currentState === "opening" && elapsed >= 3.4) {
+      // t = 3.0s: Gentle 1.2s dissolve fade-out begins
+      if (currentState === "opening" && elapsed >= 3.0) {
         stateRef.current = "fading";
         setState("fading");
       }
@@ -567,10 +596,10 @@ export default function RubyCurtainOverlay({ wedding, onOpened }: RubyCurtainOve
       openProgress += vProgress * dt;
       if (openProgress < 0.0) openProgress = 0.0;
 
-      // Compute current fade opacity (1.0 down to 0.0 during fading phase)
+      // Compute current fade opacity (1.0 down to 0.0 during 1.2s fading phase)
       let fadeOpacity = 1.0;
       if (currentState === "fading") {
-        fadeOpacity = Math.max(0.0, 1.0 - (elapsed - 3.4) / 0.8);
+        fadeOpacity = Math.max(0.0, 1.0 - (elapsed - 3.0) / 1.2);
       }
 
       // 2. Render 2D-Warped WebGL Velvet Curtain Shader
@@ -582,24 +611,25 @@ export default function RubyCurtainOverlay({ wedding, onOpened }: RubyCurtainOve
         gl.uniform1f(uTimeLoc, nowSec);
         gl.uniform1f(uOpenProgressLoc, openProgress);
         gl.uniform1f(uFadeLoc, fadeOpacity);
+        if (uIsChiffonLoc) gl.uniform1f(uIsChiffonLoc, isChiffon ? 1.0 : 0.0);
 
         gl.drawArrays(gl.TRIANGLES, 0, 6);
       }
 
-      // 3. Render "Ruby Hour" Micro-Glitter Wall & Camera Lens Bokeh Canvas
+      // 3. Render Micro-Glitter Wall & Camera Lens Bokeh Canvas
       glitterCtx.clearRect(0, 0, width, height);
 
       const isIdle = currentState === "idle";
       const isScattering = currentState === "scattering" || currentState === "opening" || currentState === "fading";
 
-      // Solid Ruby-Black Base Layer at 0:00 (rgba(12, 1, 3, 0.90))
-      // Completely hides the curtains behind it until the user taps
+      const veilRgb = isChiffon ? "45, 22, 28" : "12, 1, 3";
+      const veilAlpha = isChiffon ? 0.24 : 0.90;
+
       if (fadeOpacity > 0.01) {
         if (isIdle) {
-          glitterCtx.fillStyle = "rgba(12, 1, 3, 0.90)";
+          glitterCtx.fillStyle = `rgba(${veilRgb}, ${veilAlpha})`;
           glitterCtx.fillRect(0, 0, width, height);
         } else if (isScattering) {
-          // Left-to-right aerodynamic clearing wave fades out base layer behind clearFrontX
           const clearProgress = Math.min(1.0, elapsed / 1.45);
           const clearFrontX = -0.10 * width + 1.30 * width * clearProgress;
           const washGrad = glitterCtx.createLinearGradient(0, 0, width, 0);
@@ -608,11 +638,11 @@ export default function RubyCurtainOverlay({ wedding, onOpened }: RubyCurtainOve
           const stop0 = Math.max(0.0, Math.min(1.0, edgeNorm - 0.22));
           const stop1 = Math.max(0.0, Math.min(1.0, edgeNorm + 0.15));
 
-          const curAlpha = 0.90 * (1.0 - clearProgress);
-          washGrad.addColorStop(0.0, "rgba(12, 1, 3, 0)");
-          washGrad.addColorStop(stop0, "rgba(12, 1, 3, 0)");
-          washGrad.addColorStop(stop1, `rgba(12, 1, 3, ${curAlpha})`);
-          washGrad.addColorStop(1.0, `rgba(12, 1, 3, ${curAlpha})`);
+          const curAlpha = veilAlpha * (1.0 - clearProgress);
+          washGrad.addColorStop(0.0, `rgba(${veilRgb}, 0)`);
+          washGrad.addColorStop(stop0, `rgba(${veilRgb}, 0)`);
+          washGrad.addColorStop(stop1, `rgba(${veilRgb}, ${curAlpha})`);
+          washGrad.addColorStop(1.0, `rgba(${veilRgb}, ${curAlpha})`);
 
           glitterCtx.fillStyle = washGrad;
           glitterCtx.fillRect(0, 0, width, height);
@@ -698,13 +728,13 @@ export default function RubyCurtainOverlay({ wedding, onOpened }: RubyCurtainOve
           glitterCtx.globalAlpha = effectiveAlpha;
           glitterCtx.beginPath();
           glitterCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          glitterCtx.fillStyle = "#c90c2b";
+          glitterCtx.fillStyle = isChiffon ? "#fde68a" : "#c90c2b";
           glitterCtx.fill();
 
           // Brighter defined rim
           glitterCtx.globalAlpha = Math.min(1.0, effectiveAlpha * 1.35);
           glitterCtx.lineWidth = 1.2;
-          glitterCtx.strokeStyle = "#ff2a52";
+          glitterCtx.strokeStyle = isChiffon ? "#fff7ed" : "#ff2a52";
           glitterCtx.stroke();
           glitterCtx.restore();
         } else {
@@ -767,12 +797,12 @@ export default function RubyCurtainOverlay({ wedding, onOpened }: RubyCurtainOve
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
-      className="fixed inset-0 z-[9999] select-none pointer-events-auto"
+      className="fixed inset-0 z-[9999] overflow-hidden select-none pointer-events-auto"
       style={{
         pointerEvents: isIdle ? "auto" : "none",
         cursor: isIdle ? "pointer" : "default",
         opacity: isFading ? 0 : 1,
-        transition: isFading ? "opacity 0.8s cubic-bezier(0.25, 1, 0.5, 1)" : "none",
+        transition: isFading ? "opacity 1.2s cubic-bezier(0.22, 1, 0.36, 1)" : "none",
         touchAction: "none",
       }}
       aria-label="Interactive Wedding Curtain Reveal"
@@ -916,24 +946,38 @@ export default function RubyCurtainOverlay({ wedding, onOpened }: RubyCurtainOve
         }
       `}</style>
 
+      {/* Instant opaque backdrop prior to curtain parting so template never flashes through during SSR/WebGL init/resize */}
+      {(isIdle || state === "scattering") && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 w-full h-full pointer-events-none"
+          style={{
+            background: isChiffon
+              ? "radial-gradient(ellipse 68% 58% at 50% 48%, #c98a7e 0%, #7d4548 60%, #2c151b 100%)"
+              : "radial-gradient(ellipse 65% 55% at 50% 48%, #4e0412 0%, #240208 55%, #070002 100%)",
+          }}
+        />
+      )}
+
       {/* 2D-Warped WebGL Velvet Curtain Shader (Underneath) */}
       <canvas
         ref={curtainCanvasRef}
         className="absolute inset-0 w-full h-full pointer-events-none"
       />
 
-      {/* Heavy Theater Vignette & Stage Spotlight Falloff (Directly over curtains) */}
+      {/* Vignette & Stage Spotlight Falloff (Dissolves smoothly as curtains part so real hero colors emerge organically) */}
       <div
         className="absolute inset-0 w-full h-full pointer-events-none z-10"
         style={{
-          background:
-            "radial-gradient(ellipse 65% 55% at 50% 48%, transparent 0%, rgba(10, 0, 2, 0.55) 55%, rgba(3, 0, 1, 0.94) 100%)",
-          opacity: isFading ? 0 : 1,
-          transition: isFading ? "opacity 0.8s cubic-bezier(0.25, 1, 0.5, 1)" : "none",
+          background: isChiffon
+            ? "radial-gradient(ellipse 75% 65% at 50% 48%, transparent 0%, rgba(28, 12, 22, 0.22) 60%, rgba(9, 25, 34, 0.55) 100%)"
+            : "radial-gradient(ellipse 65% 55% at 50% 48%, transparent 0%, rgba(10, 0, 2, 0.55) 55%, rgba(3, 0, 1, 0.94) 100%)",
+          opacity: isIdle ? 1 : 0,
+          transition: isIdle ? "none" : "opacity 1.8s cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       />
 
-      {/* Dense "Ruby Hour" Micro-Glitter & Camera Bokeh Canvas (Foreground) */}
+      {/* Micro-Glitter & Camera Bokeh Canvas (Foreground) */}
       <canvas
         ref={glitterCanvasRef}
         className="absolute inset-0 w-full h-full pointer-events-none z-20"
@@ -946,8 +990,9 @@ export default function RubyCurtainOverlay({ wedding, onOpened }: RubyCurtainOve
           opacity: state === "idle" || tapPhase === "tug" ? 1 : 0,
           transform: state === "idle" ? "scale(1)" : "scale(1.02)",
           transition: "opacity 0.45s ease-out, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1)",
-          background:
-            "radial-gradient(ellipse 680px 620px at 50% 46%, rgba(12, 1, 3, 0.65) 0%, rgba(12, 1, 3, 0.30) 45%, transparent 75%)",
+          background: isChiffon
+            ? "radial-gradient(ellipse 680px 620px at 50% 46%, rgba(9, 25, 34, 0.52) 0%, rgba(9, 25, 34, 0.20) 45%, transparent 75%)"
+            : "radial-gradient(ellipse 680px 620px at 50% 46%, rgba(12, 1, 3, 0.65) 0%, rgba(12, 1, 3, 0.30) 45%, transparent 75%)",
         }}
       >
         {/* Exact Shared-Element Wrapper matching HeroSection coordinates */}
