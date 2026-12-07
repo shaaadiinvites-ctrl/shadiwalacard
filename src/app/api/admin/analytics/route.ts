@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isRequestAuthorized } from "@/lib/adminAuth";
 import { createServerSupabaseClient } from "@/lib/supabaseServer";
+import { getTemplate } from "@/lib/templates";
 
 function extractCity(w: any): string {
   if (Array.isArray(w.events)) {
@@ -189,7 +190,7 @@ export async function GET(req: NextRequest) {
         email: w.primary_email || "N/A",
         phone: w.contact_number || "N/A",
         templateId: w.template_id || "grand-palace",
-        templateName: "The Grand Palace",
+        templateName: getTemplate(w.template_id).name,
         city,
         country: "India",
         eventsCount: eventsList.length,

@@ -29,7 +29,14 @@ export function InvitationSection({
   };
 
   return (
-    <section id="invitation" className="relative overflow-hidden bg-transparent pb-[200px] mt-[20vh] lg:mt-[calc(143vw-100vh-100px)] z-10">
+    <section
+      id="invitation"
+      className={`relative overflow-hidden bg-transparent pb-[200px] mt-[20vh] ${
+        theme.id === "crimson-sunset-beach"
+          ? "lg:mt-[480px]"
+          : "lg:mt-[calc(143vw-100vh-100px)]"
+      } z-10`}
+    >
       <div className={`absolute inset-0 bg-gradient-to-b from-transparent ${theme.invitationTintClass} to-transparent pointer-events-none`}></div>
 
       {/* Floating Petals (can be animated later) */}
@@ -38,7 +45,7 @@ export function InvitationSection({
       <img loading="lazy" alt="" src={theme.assets.accentPetals} className={`absolute left-[8%] bottom-[30%] w-[clamp(70px,18vw,180px)] opacity-85 drop-shadow-md pointer-events-none z-[2] -rotate-45${blendClass}`} />
       <img loading="lazy" alt="" src={theme.assets.primaryFlower} className={`absolute right-[5%] bottom-[15%] w-[clamp(50px,12vw,120px)] opacity-65 blur-[1px] pointer-events-none rotate-60${blendClass}`} />
 
-      <div className={`relative max-w-[560px] mx-auto ${theme.id === "crimson-sunset-beach" ? "mt-[clamp(360px,48vh,520px)]" : "mt-[clamp(160px,25vh,220px)]"} px-4 md:px-7 pb-[clamp(40px,8vh,80px)] flex flex-col items-center text-center text-white`}>
+      <div className={`relative max-w-[560px] mx-auto ${theme.id === "crimson-sunset-beach" ? "mt-[clamp(360px,48vh,520px)] lg:mt-[60px]" : "mt-[clamp(160px,25vh,220px)]"} px-4 md:px-7 pb-[clamp(40px,8vh,80px)] flex flex-col items-center text-center text-white`}>
 
         <motion.img 
           initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-100px" }} variants={revealVariants}

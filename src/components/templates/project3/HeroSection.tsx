@@ -306,7 +306,7 @@ export function HeroSection({
 
         {/* Indirect Royal Scroll Affordance (Awakens after curtain parts) */}
         <div
-          className="absolute bottom-6 sm:bottom-8 md:bottom-10 z-30 pointer-events-auto flex flex-col items-center"
+          className="absolute bottom-24 md:bottom-10 z-30 pointer-events-auto flex flex-col items-center"
           style={{
             opacity: showScrollCue && !hasScrolled ? 1 : 0,
             transform: showScrollCue && !hasScrolled ? "translateY(0)" : "translateY(14px)",

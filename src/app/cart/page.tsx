@@ -686,7 +686,7 @@ function CartPageContent() {
           {/* Section 1: Template Summary */}
           <div className="cart-card" style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
             <div style={{ width: 84, height: 105, position: 'relative', borderRadius: 14, overflow: 'hidden', flexShrink: 0, boxShadow: '0 8px 20px rgba(0,0,0,0.6)', border: '1px solid rgba(255,255,255,0.1)' }}>
-              <Image src="/project3-assets/cover.webp" alt={template.name} fill sizes="84px" style={{ objectFit: 'cover' }} priority />
+              <Image src={template.img} alt={template.name} fill sizes="84px" style={{ objectFit: 'cover', objectPosition: 'top' }} priority />
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 999, background: 'rgba(255, 188, 75, 0.12)', border: '1px solid rgba(255, 188, 75, 0.3)', color: '#ffbc4b', fontSize: '0.688rem', fontWeight: 700, letterSpacing: '0.8px', textTransform: 'uppercase', marginBottom: 8 }}>
@@ -698,7 +698,9 @@ function CartPageContent() {
               </h2>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
                 <span style={{ fontSize: '1.35rem', fontWeight: 700, color: '#FFFFFF' }}>₹{template.priceInr}</span>
-                <span style={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.4)', textDecoration: 'line-through' }}>₹{template.mrp}</span>
+                <span style={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.4)', textDecoration: 'line-through' }}>
+                  {template.mrp.startsWith("₹") ? template.mrp : `₹${template.mrp}`}
+                </span>
                 <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#ffbc4b', background: 'rgba(255, 188, 75, 0.15)', padding: '2px 7px', borderRadius: 6 }}>
                   {Math.round(((mrpVal - template.priceInr) / mrpVal) * 100)}% OFF
                 </span>

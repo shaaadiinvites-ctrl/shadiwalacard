@@ -49,6 +49,39 @@ const gallerySlides = [
   { image: { src: '/uploads/prewedding_palace.webp', alt: 'Pre-wedding palace photoshoot' } }
 ];
 
+const SHOWCASE_TEMPLATES = [
+  {
+    id: 'grand-palace',
+    name: 'The Grand Palace',
+    subtitle: 'Royal Heritage Edition · Interactive Web Invite',
+    badge: '🔥 #1 ROYAL BESTSELLER',
+    badgeBg: '#ffbc4b',
+    badgeColor: '#050505',
+    coverImg: '/project3-assets/cover.webp',
+    cardBg: 'linear-gradient(135deg, rgba(225, 140, 20, 0.9) 0%, rgba(180, 15, 50, 0.9) 50%, rgba(10, 2, 5, 0.95) 100%)',
+    cardShadow: '0 30px 60px -12px rgba(0, 0, 0, 0.8), 0 0 40px -10px rgba(225, 140, 20, 0.25), inset 0 1px 0 rgba(255,255,255,0.2)',
+    description: 'Majestic palace courtyard, 3D ruby curtain reveal, royal fireworks, and 1-tap ceremony navigation.',
+    demoHref: '/demo/grand-palace',
+    cartHref: '/cart?template=grand-palace',
+    priority: true,
+  },
+  {
+    id: 'crimson-sunset-beach',
+    name: 'The Crimson Sunset Beach',
+    subtitle: 'Goa Destination Edition · Interactive Web Invite',
+    badge: '🌅 NEW · GOA BEACH EDITION',
+    badgeBg: '#FFE2B8',
+    badgeColor: '#091922',
+    coverImg: '/crimson-sunset-assets/cover.webp',
+    cardBg: 'linear-gradient(135deg, rgba(217, 155, 82, 0.88) 0%, rgba(159, 18, 57, 0.85) 48%, rgba(9, 25, 34, 0.96) 100%)',
+    cardShadow: '0 30px 60px -12px rgba(0, 0, 0, 0.8), 0 0 40px -10px rgba(217, 155, 82, 0.25), inset 0 1px 0 rgba(255,255,255,0.2)',
+    description: 'Ocean-front mandap at crimson dusk, colour-plume & Pushpavarsha celebration, and midnight sea RSVP.',
+    demoHref: '/demo/crimson-sunset-beach',
+    cartHref: '/cart?template=crimson-sunset-beach',
+    priority: false,
+  },
+];
+
 export default function HomePage() {
   const router = useRouter();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -58,26 +91,50 @@ export default function HomePage() {
   const [isMounted, setIsMounted] = useState(false);
   const posthog = usePostHog();
 
+  const scrollToCollection = (source: string) => {
+    posthog?.capture('scroll_to_collection_clicked', { source });
+    const el = document.getElementById('sf-collection');
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  };
+
   const jsonLdProduct = {
     '@context': 'https://schema.org',
-    '@type': 'Product',
-    name: 'The Grand Palace — Digital Wedding Invitation',
-    image: 'https://shadiwalacard.com/project3-assets/cover.jpg',
-    description: 'Ultra-premium digital wedding card featuring 1-tap Google Maps navigation, live countdown & timeline, HD couple photo gallery, and instant WhatsApp link delivery.',
-    sku: 'SWC-GP-01',
-    brand: {
-      '@type': 'Brand',
-      name: 'ShadiwalaCard'
-    },
-    offers: {
-      '@type': 'Offer',
-      url: 'https://shadiwalacard.com/cart?template=grand-palace',
-      priceCurrency: 'INR',
-      price: '799',
-      priceValidUntil: '2027-12-31',
-      availability: 'https://schema.org/InStock',
-      itemCondition: 'https://schema.org/NewCondition'
-    }
+    '@graph': [
+      {
+        '@type': 'Product',
+        name: 'The Grand Palace — Digital Wedding Invitation',
+        image: 'https://shadiwalacard.com/project3-assets/cover.webp',
+        description: 'Ultra-premium digital wedding card featuring 1-tap Google Maps navigation, live countdown & timeline, HD couple photo gallery, and instant WhatsApp link delivery.',
+        sku: 'SWC-GP-01',
+        brand: { '@type': 'Brand', name: 'ShadiwalaCard' },
+        offers: {
+          '@type': 'Offer',
+          url: 'https://shadiwalacard.com/cart?template=grand-palace',
+          priceCurrency: 'INR',
+          price: '799',
+          priceValidUntil: '2027-12-31',
+          availability: 'https://schema.org/InStock',
+          itemCondition: 'https://schema.org/NewCondition'
+        }
+      },
+      {
+        '@type': 'Product',
+        name: 'The Crimson Sunset Beach — Goa Destination Digital Wedding Invitation',
+        image: 'https://shadiwalacard.com/crimson-sunset-assets/cover.webp',
+        description: 'Goa sunset beach destination wedding digital invitation featuring colour-plume & floral Pushpavarsha reveal, 1-tap Google Maps venue pins, and frosted ocean-glass RSVP.',
+        sku: 'SWC-CSB-01',
+        brand: { '@type': 'Brand', name: 'ShadiwalaCard' },
+        offers: {
+          '@type': 'Offer',
+          url: 'https://shadiwalacard.com/cart?template=crimson-sunset-beach',
+          priceCurrency: 'INR',
+          price: '799',
+          priceValidUntil: '2027-12-31',
+          availability: 'https://schema.org/InStock',
+          itemCondition: 'https://schema.org/NewCondition'
+        }
+      }
+    ]
   };
 
   const jsonLdFaq = {
@@ -628,17 +685,23 @@ export default function HomePage() {
             <div className="sf-nav-links" style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
               <Link href="/contact-us" style={{ color: '#FFFFFF', fontSize: '0.875rem', fontWeight: 500, opacity: 0.9 }}>Contact Us</Link>
               <div style={{ position: 'relative' }}>
-                <Link href="/demo/grand-palace" onClick={() => posthog?.capture('demo_clicked', { template_id: 'grand-palace' })} style={{ 
-                  display: 'inline-flex', alignItems: 'center', gap: '6px',
-                  background: '#FFFFFF', color: '#050505', 
-                  borderRadius: '999px', padding: '8px 20px', fontSize: '0.875rem', fontWeight: 500,
-                  transition: 'transform 0.2s', boxShadow: '0 4px 14px rgba(0,0,0,0.3)'
-                }} onMouseOver={(e) => e.currentTarget.style.transform = 'scale(1.02)'} onMouseOut={(e) => e.currentTarget.style.transform = 'scale(1)'}>
+                <button
+                  type="button"
+                  onClick={() => scrollToCollection('desktop_header')}
+                  style={{ 
+                    display: 'inline-flex', alignItems: 'center', gap: '6px',
+                    background: '#FFFFFF', color: '#050505', border: 'none', cursor: 'pointer',
+                    borderRadius: '999px', padding: '8px 20px', fontSize: '0.875rem', fontWeight: 500,
+                    transition: 'transform 0.2s', boxShadow: '0 4px 14px rgba(0,0,0,0.3)'
+                  }}
+                  onMouseOver={(e) => e.currentTarget.style.transform = 'scale(1.02)'}
+                  onMouseOut={(e) => e.currentTarget.style.transform = 'scale(1)'}
+                >
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" />
                   </svg>
-                  View Demo
-                </Link>
+                  View Demos
+                </button>
                 {/* Hand-drawn arrow hint */}
                 <div className="sf-arrow-hint" style={{ 
                   position: 'absolute', 
@@ -673,14 +736,14 @@ export default function HomePage() {
 
             {/* Mobile hamburger */}
             <div className="sf-mobile-controls">
-              <Link 
-                href="/demo/grand-palace" 
+              <button 
+                type="button"
                 className="sf-mobile-demo-btn"
-                onClick={() => posthog?.capture('demo_clicked', { template_id: 'grand-palace', source: 'mobile_header' })} 
+                onClick={() => scrollToCollection('mobile_header')} 
                 style={{ 
                   display: 'none',
                   alignItems: 'center', gap: '5px',
-                  background: '#FFFFFF', color: '#050505', 
+                  background: '#FFFFFF', color: '#050505', border: 'none', cursor: 'pointer',
                   borderRadius: '999px', padding: '6px 14px', fontSize: '0.75rem', fontWeight: 600,
                   boxShadow: '0 2px 8px rgba(0,0,0,0.3)', textDecoration: 'none'
                 }}
@@ -688,8 +751,8 @@ export default function HomePage() {
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" />
                 </svg>
-                Demo
-              </Link>
+                Demos
+              </button>
               <button 
                 type="button"
                 className="sf-hamburger" 
@@ -733,7 +796,7 @@ export default function HomePage() {
               display: 'flex', flexDirection: 'column', padding: '24px 20px', gap: '8px'
             }}>
               <Link 
-                href="/demo/grand-palace" 
+                href="#sf-collection" 
                 onClick={() => setIsMenuOpen(false)} 
                 style={{ 
                   display: 'flex', alignItems: 'center', justifyContent: 'space-between',
@@ -746,7 +809,7 @@ export default function HomePage() {
               >
                 <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="#ffbc4b"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
-                  Explore Live Demo
+                  Explore Live Demos (2 Themes)
                 </span>
                 <span style={{ fontSize: '0.75rem', background: '#ffbc4b', color: '#050505', padding: '3px 8px', borderRadius: '6px', fontWeight: 800 }}>LIVE</span>
               </Link>
@@ -823,7 +886,7 @@ export default function HomePage() {
 
               <div style={{ marginTop: '8px', paddingTop: '12px', borderTop: '1px solid rgba(255, 255, 255, 0.08)' }}>
                 <Link 
-                  href="/cart?template=grand-palace" 
+                  href="#sf-collection" 
                   onClick={() => setIsMenuOpen(false)} 
                   style={{ 
                     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
@@ -833,7 +896,7 @@ export default function HomePage() {
                     textDecoration: 'none', boxShadow: '0 4px 16px rgba(0, 0, 0, 0.5)'
                   }}
                 >
-                  Buy Now · ₹799
+                  Choose Template · ₹799
                 </Link>
               </div>
             </div>
@@ -912,7 +975,7 @@ export default function HomePage() {
       </section>
 
 
-      {/* ─────────────────── TEMPLATE SHOWCASE (SINGLE TEMPLATE) ─────────────────── */}
+      {/* ─────────────────── TEMPLATE SHOWCASE (DUAL FLAGSHIP COLLECTION) ─────────────────── */}
       <section id="sf-collection" style={{ 
         position: 'relative',
         background: 'linear-gradient(180deg, #0a0405 0%, #120608 45%, #080304 85%, #050505 100%)', 
@@ -926,66 +989,24 @@ export default function HomePage() {
         justifyContent: 'center',
         overflow: 'hidden'
       }}>
-        <div className="sf-container" style={{ maxWidth: 1120, width: '100%', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 'clamp(36px, 5vw, 64px)' }}>
-          
-          {/* Left: The Card */}
-          <div style={{ flex: '1 1 350px', display: 'flex', justifyContent: 'center', maxWidth: 420 }}>
-            <div className="sf-tcard" style={{ 
-              width: '100%', 
-              background: 'linear-gradient(135deg, rgba(225, 140, 20, 0.9) 0%, rgba(180, 15, 50, 0.9) 50%, rgba(10, 2, 5, 0.95) 100%)', 
-              backdropFilter: 'blur(24px) saturate(180%)',
-              border: '1px solid rgba(255,255,255,0.15)',
-              borderRadius: 24, 
-              padding: 0,
-              boxShadow: '0 30px 60px -12px rgba(0, 0, 0, 0.8), 0 0 40px -10px rgba(225, 140, 20, 0.25), inset 0 1px 0 rgba(255,255,255,0.2)', 
-              display: 'flex', 
-              flexDirection: 'column',
-              transformStyle: 'preserve-3d',
-            }}>
-              {/* 3D Photo Sheet */}
-              <div style={{ 
-                position: 'relative', 
-                aspectRatio: '4/5', 
-                width: '100%', 
-                borderRadius: '24px 24px 20px 20px', 
-                overflow: 'hidden', 
-                boxShadow: '0 12px 28px -4px rgba(0, 0, 0, 0.5), 0 6px 16px -2px rgba(0, 0, 0, 0.35)'
-              }}>
-                <Image src="/project3-assets/cover.webp" alt="The Grand Palace" fill priority style={{ objectFit: 'cover', objectPosition: 'top' }} sizes="(max-width:768px) 100vw, 400px" />
-              </div>
-              
-              <div style={{ padding: '20px 20px 22px', flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
-                <h3 style={{ fontFamily: "var(--font-display), 'Montserrat', sans-serif", fontSize: '1.5rem', fontWeight: 700, color: '#FFFFFF', margin: '0 0 6px', letterSpacing: '-0.3px' }}>
-                  The Grand Palace
-                </h3>
-                <span style={{ fontSize: '0.813rem', color: 'rgba(255,255,255,0.65)', letterSpacing: '0.3px', fontWeight: 500 }}>
-                  Royal Heritage Edition &middot; Interactive Web Invite
-                </span>
-              </div>
-            </div>
-          </div>
+        <div className="sf-container" style={{ maxWidth: 1120, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'clamp(28px, 4vw, 44px)' }}>
 
-          {/* Right: The Text & Actions */}
-          <div className="sf-showcase-content" style={{ flex: '1 1 420px', justifyContent: 'center' }}>
-            <span className="sf-eyebrow" style={{ 
-              display: 'inline-flex', 
-              alignItems: 'center', 
-              gap: '6px', 
-              fontSize: '0.75rem', 
-              fontWeight: 700, 
-              letterSpacing: '1.4px', 
-              textTransform: 'uppercase', 
-              color: '#ffbc4b'
+          {/* Shared Section Header */}
+          <div style={{ textAlign: 'center', maxWidth: 700, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '14px' }}>
+            <span style={{ 
+              display: 'inline-flex', alignItems: 'center', gap: '6px', 
+              fontSize: '0.75rem', fontWeight: 700, letterSpacing: '1.4px', 
+              textTransform: 'uppercase', color: '#ffbc4b'
             }}>
-              ✦ SIGNATURE DIGITAL INVITATION
+              ✦ 2026 SIGNATURE COLLECTION
             </span>
 
             <h2 className="sf-section-h2" style={{ 
               fontFamily: "var(--font-display), 'Montserrat', sans-serif", 
-              fontWeight: 700, color: '#FFFFFF', 
+              fontWeight: 700, color: '#FFFFFF', margin: 0,
               letterSpacing: '-0.5px', lineHeight: 1.15
             }}>
-              Your dream Shadi deserves a <br/>
+              Your dream Shadi deserves a{' '}
               <em style={{ 
                 fontStyle: 'normal',
                 background: 'linear-gradient(90deg, #e11d48 0%, #f43f5e 50%, #e11d48 100%)',
@@ -997,78 +1018,156 @@ export default function HomePage() {
               }}>stunning</em> invite.
             </h2>
 
-            {/* Price & Offer Lockup */}
-            <div className="sf-price-lockup" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
-                <span style={{ fontSize: '0.95rem', color: 'rgba(255,255,255,0.45)', textDecoration: 'line-through', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>₹1,299</span>
-                <span style={{ fontFamily: "var(--font-display), 'Montserrat', sans-serif", fontSize: '2rem', fontWeight: 800, color: '#FFFFFF', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>₹799</span>
-              </div>
-              <span style={{ fontSize: '0.72rem', color: '#050505', background: '#ffbc4b', padding: '3px 8px', borderRadius: '6px', fontWeight: 800, letterSpacing: '0.4px', textTransform: 'uppercase' }}>
-                38% OFF
-              </span>
-              <span style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.5)', fontWeight: 500 }}>
-                · Limited time launch price
-              </span>
-            </div>
-
-            <p className="sf-showcase-p" style={{ fontSize: '1.05rem', color: 'rgba(255,255,255,0.7)', lineHeight: 1.6, maxWidth: 480 }}>
-              The Grand Palace is our flagship digital invitation. Add your photos, venue map, and live countdown in just a few taps.
+            <p style={{ fontSize: '1rem', color: 'rgba(255,255,255,0.7)', lineHeight: 1.6, margin: 0 }}>
+              Choose from our flagship royal palace or Goa crimson-sunset beach editions — customizable in minutes with live countdown, 1-tap Google Maps &amp; music.
             </p>
+          </div>
 
-            <div className="sf-showcase-actions" style={{ flexWrap: 'wrap' }}>
-              <LiquidButton 
-                size="xl" 
-                style={{ pointerEvents: 'auto', padding: '0 36px', color: '#1A202C', fontWeight: 600, background: '#FFFFFF', border: 'none', boxShadow: '0 4px 14px rgba(0, 0, 0, 0.4)' }} 
-                onClick={() => { 
-                  posthog?.capture('customize_clicked', { template_id: 'grand-palace', source: 'showcase_section' }); 
-                  router.push('/cart?template=grand-palace'); 
+          {/* 2 Equal Flagship Template Cards */}
+          <div style={{
+            width: '100%',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
+            gap: 'clamp(24px, 3.5vw, 40px)',
+            alignItems: 'stretch'
+          }}>
+            {SHOWCASE_TEMPLATES.map((tmpl) => (
+              <div
+                key={tmpl.id}
+                className="sf-tcard"
+                style={{ 
+                  width: '100%', 
+                  background: tmpl.cardBg, 
+                  backdropFilter: 'blur(24px) saturate(180%)',
+                  border: '1px solid rgba(255,255,255,0.16)',
+                  borderRadius: 24, 
+                  padding: 0,
+                  boxShadow: tmpl.cardShadow, 
+                  display: 'flex', 
+                  flexDirection: 'column',
+                  transformStyle: 'preserve-3d',
+                  overflow: 'hidden',
                 }}
               >
-                Buy Now
-              </LiquidButton>
-              
-              <Link href="/demo/grand-palace" onClick={() => posthog?.capture('demo_clicked', { template_id: 'grand-palace' })} style={{ 
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
-                background: 'rgba(255,255,255,0.06)', color: '#FFFFFF', 
-                borderRadius: '999px', padding: '12px 28px', fontSize: '0.95rem', fontWeight: 500,
-                border: '1px solid rgba(255,255,255,0.2)',
-                transition: 'all 0.2s ease', textDecoration: 'none'
-              }} onMouseOver={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.12)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.5)'; }} onMouseOut={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.06)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)'; }}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" />
-                </svg>
-                View Demo
-              </Link>
-            </div>
+                {/* 4:5 Portrait Cover Photo */}
+                <div style={{ 
+                  position: 'relative', 
+                  aspectRatio: '4/5', 
+                  width: '100%', 
+                  borderRadius: '24px 24px 20px 20px', 
+                  overflow: 'hidden', 
+                  boxShadow: '0 12px 28px -4px rgba(0, 0, 0, 0.5), 0 6px 16px -2px rgba(0, 0, 0, 0.35)'
+                }}>
+                  <Image
+                    src={tmpl.coverImg}
+                    alt={tmpl.name}
+                    fill
+                    priority={tmpl.priority}
+                    style={{ objectFit: 'cover', objectPosition: 'top' }}
+                    sizes="(max-width:768px) 100vw, 520px"
+                  />
+                  <span style={{
+                    position: 'absolute',
+                    top: 14,
+                    left: 14,
+                    background: tmpl.badgeBg,
+                    color: tmpl.badgeColor,
+                    fontSize: '0.7rem',
+                    fontWeight: 800,
+                    letterSpacing: '0.6px',
+                    padding: '5px 11px',
+                    borderRadius: 999,
+                    boxShadow: '0 6px 16px rgba(0,0,0,0.4)',
+                  }}>
+                    {tmpl.badge}
+                  </span>
+                </div>
+                
+                {/* Card Body & Actions */}
+                <div style={{ padding: '22px 22px 24px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '16px', textAlign: 'center', alignItems: 'center' }}>
+                  <div>
+                    <h3 style={{ fontFamily: "var(--font-display), 'Montserrat', sans-serif", fontSize: '1.45rem', fontWeight: 700, color: '#FFFFFF', margin: '0 0 4px', letterSpacing: '-0.3px' }}>
+                      {tmpl.name}
+                    </h3>
+                    <span style={{ display: 'block', fontSize: '0.813rem', color: 'rgba(255,255,255,0.68)', letterSpacing: '0.2px', fontWeight: 500, marginBottom: '10px' }}>
+                      {tmpl.subtitle}
+                    </span>
+                    <p style={{ fontSize: '0.875rem', color: 'rgba(255,255,255,0.78)', lineHeight: 1.55, margin: 0, maxWidth: 400 }}>
+                      {tmpl.description}
+                    </p>
+                  </div>
 
-            {/* Unboxed, Clean Trust & Guarantee Strip */}
-            <div className="sf-guarantee-wrap">
-              <div className="sf-guarantee-lockup" style={{ color: '#ffbc4b', fontSize: '0.813rem', fontWeight: 600 }}>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffbc4b" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                  <path d="M9 12l2 2 4-4" />
-                </svg>
-                <span>100% Money-Back Guarantee &mdash; Full refund if not delighted</span>
+                  {/* Price Lockup */}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.45)', textDecoration: 'line-through', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>₹1,299</span>
+                    <span style={{ fontFamily: "var(--font-display), 'Montserrat', sans-serif", fontSize: '1.85rem', fontWeight: 800, color: '#FFFFFF', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>₹799</span>
+                    <span style={{ fontSize: '0.72rem', color: '#050505', background: '#ffbc4b', padding: '3px 8px', borderRadius: '6px', fontWeight: 800, letterSpacing: '0.4px', textTransform: 'uppercase' }}>
+                      38% OFF
+                    </span>
+                  </div>
+
+                  {/* CTAs */}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px', flexWrap: 'wrap', width: '100%' }}>
+                    <LiquidButton 
+                      size="lg" 
+                      style={{ pointerEvents: 'auto', padding: '0 28px', color: '#1A202C', fontWeight: 600, background: '#FFFFFF', border: 'none', boxShadow: '0 4px 14px rgba(0, 0, 0, 0.4)' }} 
+                      onClick={() => { 
+                        posthog?.capture('customize_clicked', { template_id: tmpl.id, source: 'showcase_section' }); 
+                        router.push(tmpl.cartHref); 
+                      }}
+                    >
+                      Buy Now
+                    </LiquidButton>
+
+                    <Link
+                      href={tmpl.demoHref}
+                      onClick={() => posthog?.capture('demo_clicked', { template_id: tmpl.id, source: 'showcase_section' })}
+                      style={{ 
+                        display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
+                        background: 'rgba(255,255,255,0.08)', color: '#FFFFFF', 
+                        borderRadius: '999px', padding: '11px 22px', fontSize: '0.9rem', fontWeight: 500,
+                        border: '1px solid rgba(255,255,255,0.22)',
+                        transition: 'all 0.2s ease', textDecoration: 'none'
+                      }}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" />
+                      </svg>
+                      View Demo
+                    </Link>
+                  </div>
+                </div>
               </div>
-              <div className="sf-showcase-trust" style={{ color: 'rgba(255,255,255,0.5)', fontSize: '0.78rem' }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" /></svg>
-                  Instant Link Delivery
-                </span>
-                <span style={{ opacity: 0.3 }}>•</span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" /></svg>
-                  Free Unlimited Edits
-                </span>
-                <span style={{ opacity: 0.3 }}>•</span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
-                  Zero Watermarks
-                </span>
-              </div>
+            ))}
+          </div>
+
+          {/* Shared Trust & Guarantee Strip */}
+          <div className="sf-guarantee-wrap" style={{ alignItems: 'center', textAlign: 'center' }}>
+            <div className="sf-guarantee-lockup" style={{ color: '#ffbc4b', fontSize: '0.813rem', fontWeight: 600, justifyContent: 'center' }}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffbc4b" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <path d="M9 12l2 2 4-4" />
+              </svg>
+              <span>100% Money-Back Guarantee &mdash; Full refund if not delighted</span>
+            </div>
+            <div className="sf-showcase-trust" style={{ color: 'rgba(255,255,255,0.55)', fontSize: '0.78rem', justifyContent: 'center' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" /></svg>
+                Instant Link Delivery
+              </span>
+              <span style={{ opacity: 0.3 }}>•</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" /></svg>
+                Free Unlimited Edits
+              </span>
+              <span style={{ opacity: 0.3 }}>•</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
+                Zero Watermarks
+              </span>
             </div>
           </div>
-          
+
         </div>
       
         {/* ------------------- HANDWRITTEN NOTE (INSIDE SECTION) ------------------- */}
@@ -1385,12 +1484,9 @@ export default function HomePage() {
             <LiquidButton 
               size="xl" 
               style={{ padding: '0 36px', color: '#1A202C', fontWeight: 600, background: '#FFFFFF', border: 'none', boxShadow: '0 4px 14px rgba(0, 0, 0, 0.4)' }} 
-              onClick={() => { 
-                posthog?.capture('customize_clicked', { template_id: 'grand-palace', source: 'climax_cta' }); 
-                router.push('/cart?template=grand-palace'); 
-              }}
+              onClick={() => scrollToCollection('climax_cta')}
             >
-              Buy Now
+              Choose Your Template · ₹799
             </LiquidButton>
           </div>
         </div>
@@ -1498,7 +1594,7 @@ export default function HomePage() {
             letterSpacing: '-0.2px',
             lineHeight: 1.2
           }}>
-            The Grand Palace
+            2 Signature Templates
           </span>
           <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
             <span style={{ fontSize: '0.875rem', fontWeight: 800, color: '#ffbc4b', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>₹799</span>
@@ -1508,43 +1604,24 @@ export default function HomePage() {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-          <Link
-            href="/demo/grand-palace"
-            onClick={() => posthog?.capture('demo_clicked', { template_id: 'grand-palace', source: 'mobile_sticky_bar' })}
-            style={{
-              display: 'inline-flex', alignItems: 'center', gap: '5px',
-              padding: '8px 12px', borderRadius: '10px',
-              background: 'rgba(255, 255, 255, 0.08)',
-              border: '1px solid rgba(255, 255, 255, 0.16)',
-              color: '#FFFFFF', fontSize: '0.781rem', fontWeight: 600,
-              textDecoration: 'none', transition: 'background 0.2s',
-              whiteSpace: 'nowrap'
-            }}
-            aria-label="View live demo"
-          >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z" />
-            </svg>
-            Demo
-          </Link>
-          <Link
-            href="/cart?template=grand-palace"
-            onClick={() => posthog?.capture('customize_clicked', { template_id: 'grand-palace', source: 'mobile_sticky_bar' })}
+          <button
+            type="button"
+            onClick={() => scrollToCollection('mobile_sticky_bar')}
             style={{
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '4px',
-              background: '#FFFFFF', color: '#050505',
+              background: '#FFFFFF', color: '#050505', border: 'none', cursor: 'pointer',
               fontSize: '0.813rem', fontWeight: 700,
-              padding: '8px 16px', borderRadius: '10px',
+              padding: '9px 16px', borderRadius: '10px',
               textDecoration: 'none', boxShadow: '0 4px 14px rgba(0, 0, 0, 0.35)',
               whiteSpace: 'nowrap'
             }}
           >
-            Buy Now
+            Choose Template
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <line x1="5" y1="12" x2="19" y2="12"></line>
               <polyline points="12 5 19 12 12 19"></polyline>
             </svg>
-          </Link>
+          </button>
         </div>
       </div>
 

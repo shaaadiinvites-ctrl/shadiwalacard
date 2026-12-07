@@ -123,9 +123,9 @@ h1, h2, h3, h4, h5, h6 {
   }
 }
 
-/* Crimson Sunset Beach Desktop (beach-image3y-copy-123: 2400x4387) vs Mobile (tall portrait) */
+/* Crimson Sunset Beach Desktop (beach-image3y-copy-123 WebP: 2400x4387) vs Mobile (tall portrait) */
 .crimson-beach-bg-responsive {
-  background-image: url("/crimson-sunset-assets/beach-image3y-copy-123.jpg");
+  background-image: url("/crimson-sunset-assets/beach-image3y-copy-123.webp");
   background-position: center top;
   background-size: 100vw auto;
   -webkit-mask-image: linear-gradient(to bottom, black 138vw, transparent 182vw);

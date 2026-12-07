@@ -13,6 +13,7 @@ const BLESSING_SALVO_DELAYS = [0, 180, 360, 550, 750]; // 5 staggered blessing r
 const PALACE_SALVO_DELAYS = [0, 350, 750, 1200, 1700, 2250, 2800, 3200]; // 8 royal intro rockets
 const LEGACY_PROTOTYPE_SLUG = "vishal-yadav-weds-pooja-2026";
 const LEGACY_PROTOTYPE_COUNT = 1284;
+const DEMO_SLUGS = new Set(["demo", "demo-crimson-sunset-beach", "demo-sunset-beach"]);
 
 const BOTANICAL_ASSETS = [
   "/project3-assets/burgundy_rose.png",
@@ -262,6 +263,7 @@ export default function FirecrackerCelebration({
   themeVariant = "grand-palace",
 }: FirecrackerCelebrationProps = {}) {
   const isBeachTheme = themeVariant !== "grand-palace";
+  const shouldSyncBlessings = Boolean(weddingSlug && !DEMO_SLUGS.has(weddingSlug));
   const activePalettes = isBeachTheme ? BEACH_PALETTES : PALETTES;
   const activeBotanicalAssets = isBeachTheme ? BEACH_BOTANICAL_ASSETS : BOTANICAL_ASSETS;
   const [mounted, setMounted] = useState(false);
@@ -330,7 +332,7 @@ export default function FirecrackerCelebration({
     }
 
     // Fetch latest shared count from database so all guests see synchronized count
-    if (weddingSlug && weddingSlug !== "demo") {
+    if (shouldSyncBlessings && weddingSlug) {
       fetch(`/api/wedding-analytics/track?slug=${encodeURIComponent(weddingSlug)}`)
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
@@ -347,11 +349,11 @@ export default function FirecrackerCelebration({
         })
         .catch(() => {});
     }
-  }, [storageKey, initialBaseCount, weddingSlug, baseOffset]);
+  }, [storageKey, initialBaseCount, weddingSlug, baseOffset, shouldSyncBlessings]);
 
   // 2. Periodic background sync (every 12s when tab is active) to catch blessings from other guests
   useEffect(() => {
-    if (!weddingSlug || weddingSlug === "demo") return;
+    if (!shouldSyncBlessings || !weddingSlug) return;
 
     const intervalId = setInterval(() => {
       if (typeof document !== "undefined" && document.hidden) return;
@@ -376,7 +378,7 @@ export default function FirecrackerCelebration({
     }, 12000);
 
     return () => clearInterval(intervalId);
-  }, [weddingSlug, baseOffset, storageKey]);
+  }, [weddingSlug, baseOffset, storageKey, shouldSyncBlessings]);
 
   // Initialize pools, sprite atlas, and botanical offscreen canvases once on mount
   useEffect(() => {
@@ -1327,7 +1329,7 @@ export default function FirecrackerCelebration({
     }
 
     // 3. Sync to Supabase so EVERYONE across the globe receives the increment
-    if (weddingSlug && weddingSlug !== "demo") {
+    if (shouldSyncBlessings && weddingSlug) {
       fetch("/api/wedding-analytics/track", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1538,13 +1540,13 @@ export default function FirecrackerCelebration({
 
         {/* Ambient Drifting Rose & Lotus Petals around the Pill */}
         <div
-          className="absolute pointer-events-none -left-4 sm:-left-8 top-1 text-sm select-none"
+          className="absolute pointer-events-none left-1 sm:-left-8 top-1 text-sm select-none"
           style={{ animation: "floatPetalLeft 4.5s ease-in-out infinite" }}
         >
           🌸
         </div>
         <div
-          className="absolute pointer-events-none -right-4 sm:-right-8 top-2 text-sm select-none"
+          className="absolute pointer-events-none right-1 sm:-right-8 top-2 text-sm select-none"
           style={{ animation: "floatPetalRight 4s ease-in-out infinite 0.8s" }}
         >
           {isBeachTheme ? "🌺" : "🌹"}

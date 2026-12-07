@@ -50,7 +50,7 @@ export const TEMPLATES: TemplateMeta[] = [
     mrp: "₹1,299",
     discount: "38% OFF",
     badge: "❤️ CRIMSON SKY EDITION",
-    img: "/crimson-sunset-assets/cover.jpg",
+    img: "/crimson-sunset-assets/cover.webp",
     swatch: ["#386fa4", "#e11d48", "#FFD6DE"],
     fontVibe: "Serif · Crimson Sunset",
   },

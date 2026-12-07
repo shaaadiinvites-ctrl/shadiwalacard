@@ -103,6 +103,8 @@ export function FlowersOverlay({ theme = GRAND_PALACE_THEME }: { theme?: Project
           key={i}
           src={resolveSrc(f.slot)}
           alt=""
+          decoding="async"
+          fetchPriority="low"
           className={`${f.className}${theme.assets.blendScreen ? " mix-blend-screen" : ""}`}
           style={{ transform: `rotate(${f.rot}deg)`, willChange: 'transform' }}
         />
