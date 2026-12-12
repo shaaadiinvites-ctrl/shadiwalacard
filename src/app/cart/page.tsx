@@ -151,6 +151,10 @@ function CartPageContent() {
       setDiscountPercent(0);
       setFlatDiscount(790);
       setError("");
+    } else if (code === "CLICK199") {
+      setDiscountPercent(0);
+      setFlatDiscount(Math.max(0, (template?.priceInr || 799) - 199));
+      setError("");
     } else {
       setDiscountPercent(0);
       setFlatDiscount(0);

@@ -138,6 +138,8 @@ export async function POST(req: NextRequest) {
         finalPrice = finalPrice - Math.round(finalPrice * 0.1);
       } else if (cleanCoupon === "SHADI790" || cleanCoupon === "RD790" || cleanCoupon === "RS790" || cleanCoupon === "TEST9") {
         finalPrice = Math.max(9, finalPrice - 790);
+      } else if (cleanCoupon === "CLICK199") {
+        finalPrice = Math.min(finalPrice, 199);
       }
     }
 

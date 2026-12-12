@@ -63,13 +63,15 @@ const SHOWCASE_TEMPLATES = [
     description: 'Majestic palace courtyard, 3D ruby curtain reveal, royal fireworks, and 1-tap ceremony navigation.',
     demoHref: '/demo/grand-palace',
     cartHref: '/cart?template=grand-palace',
+    priceLabel: '₹799',
+    discountLabel: '38% OFF',
     priority: true,
   },
   {
     id: 'crimson-sunset-beach',
     name: 'The Crimson Sunset Beach',
-    subtitle: 'Goa Destination Edition · Interactive Web Invite',
-    badge: '🌅 NEW · GOA BEACH EDITION',
+    subtitle: 'Beach Wedding Edition · Interactive Web Invite',
+    badge: '🌅 NEW · BEACH WEDDING EDITION',
     badgeBg: '#FFE2B8',
     badgeColor: '#091922',
     coverImg: '/crimson-sunset-assets/cover.webp',
@@ -78,6 +80,8 @@ const SHOWCASE_TEMPLATES = [
     description: 'Ocean-front mandap at crimson dusk, colour-plume & Pushpavarsha celebration, and midnight sea RSVP.',
     demoHref: '/demo/crimson-sunset-beach',
     cartHref: '/cart?template=crimson-sunset-beach',
+    priceLabel: '₹699',
+    discountLabel: '46% OFF',
     priority: false,
   },
 ];
@@ -119,16 +123,16 @@ export default function HomePage() {
       },
       {
         '@type': 'Product',
-        name: 'The Crimson Sunset Beach — Goa Destination Digital Wedding Invitation',
+        name: 'The Crimson Sunset Beach — Beach Wedding Digital Invitation',
         image: 'https://shadiwalacard.com/crimson-sunset-assets/cover.webp',
-        description: 'Goa sunset beach destination wedding digital invitation featuring colour-plume & floral Pushpavarsha reveal, 1-tap Google Maps venue pins, and frosted ocean-glass RSVP.',
+        description: 'Sunset beach wedding digital invitation featuring colour-plume & floral Pushpavarsha reveal, 1-tap Google Maps venue pins, and frosted ocean-glass RSVP.',
         sku: 'SWC-CSB-01',
         brand: { '@type': 'Brand', name: 'ShadiwalaCard' },
         offers: {
           '@type': 'Offer',
           url: 'https://shadiwalacard.com/cart?template=crimson-sunset-beach',
           priceCurrency: 'INR',
-          price: '799',
+          price: '699',
           priceValidUntil: '2027-12-31',
           availability: 'https://schema.org/InStock',
           itemCondition: 'https://schema.org/NewCondition'
@@ -1019,7 +1023,7 @@ export default function HomePage() {
             </h2>
 
             <p style={{ fontSize: '1rem', color: 'rgba(255,255,255,0.7)', lineHeight: 1.6, margin: 0 }}>
-              Choose from our flagship royal palace or Goa crimson-sunset beach editions — customizable in minutes with live countdown, 1-tap Google Maps &amp; music.
+              Choose from our flagship royal palace or crimson-sunset beach wedding editions — customizable in minutes with live countdown, 1-tap Google Maps &amp; music.
             </p>
           </div>
 
@@ -1100,9 +1104,9 @@ export default function HomePage() {
                   {/* Price Lockup */}
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }}>
                     <span style={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.45)', textDecoration: 'line-through', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>₹1,299</span>
-                    <span style={{ fontFamily: "var(--font-display), 'Montserrat', sans-serif", fontSize: '1.85rem', fontWeight: 800, color: '#FFFFFF', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>₹799</span>
+                    <span style={{ fontFamily: "var(--font-display), 'Montserrat', sans-serif", fontSize: '1.85rem', fontWeight: 800, color: '#FFFFFF', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{tmpl.priceLabel}</span>
                     <span style={{ fontSize: '0.72rem', color: '#050505', background: '#ffbc4b', padding: '3px 8px', borderRadius: '6px', fontWeight: 800, letterSpacing: '0.4px', textTransform: 'uppercase' }}>
-                      38% OFF
+                      {tmpl.discountLabel}
                     </span>
                   </div>
 

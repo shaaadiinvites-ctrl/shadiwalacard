@@ -135,7 +135,7 @@ export default function CrimsonSunsetBeachDemo() {
           className="pointer-events-auto shadow-[0_10px_30px_rgba(217,155,82,0.35)] bg-gradient-to-r from-[#D99B52] to-[#FFE2B8] text-[#091922] font-bold text-[1.1rem] px-10 py-3 rounded-full transition-transform hover:scale-105 active:scale-95"
           style={{ letterSpacing: '0.5px' }}
         >
-          Buy Now (₹799)
+          Buy Now (₹699)
         </Link>
       </div>
       <MusicPlayer />

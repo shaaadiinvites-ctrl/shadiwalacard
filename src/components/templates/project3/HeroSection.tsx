@@ -260,11 +260,6 @@ export function HeroSection({
         }}
       >
         
-        {/* Adaptive scrim on Crimson Sunset Beach matching twilight desktop vs pastel mobile sky */}
-        {theme.id === "crimson-sunset-beach" && (
-          <div className="absolute inset-0 pointer-events-none -z-10 crimson-hero-scrim" />
-        )}
-
         {/* Names */}
         <motion.h1 
           className={`font-playfair text-[40px] md:text-[72px] font-medium leading-[1.05] tracking-[1px] flex flex-col items-center -translate-y-24 md:translate-y-0 w-full px-4 break-words text-center hyphens-auto ${

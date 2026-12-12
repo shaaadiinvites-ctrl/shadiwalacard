@@ -132,6 +132,7 @@ interface ColdPyroFountain {
   xRatio: number;
   yRatio: number;
   framesLeft: number;
+  emitAccum: number;
   colorKey: string;
   accentKey: string;
 }
@@ -290,6 +291,7 @@ export default function FirecrackerCelebration({
   // Animation and pool references (stable across renders)
   const isSleepingRef = useRef(true);
   const animFrameIdRef = useRef<number | null>(null);
+  const lastFrameTimeRef = useRef<number>(0);
   const spritesRef = useRef<Record<string, HTMLCanvasElement>>({});
   const flashSpriteRef = useRef<HTMLCanvasElement | null>(null);
   const flowerSpritesRef = useRef<HTMLCanvasElement[]>([]);
@@ -469,6 +471,7 @@ export default function FirecrackerCelebration({
       xRatio: 0.2,
       yRatio: 0.96,
       framesLeft: 0,
+      emitAccum: 0,
       colorKey: "gulalMagenta",
       accentKey: "gulalPeach",
     }));
@@ -599,18 +602,18 @@ export default function FirecrackerCelebration({
         flower.x = rocket.x;
         flower.y = rocket.y;
 
-        // Wide Horizontal Umbrella Spread (Desktop web gets wider spread & faster petal rain; mobile stays unchanged):
+        // Wide Horizontal Umbrella Spread (Balanced airy canopy spread & gentle petal rain):
         const isWebBeach = isBeachTheme && !isMobile;
-        flower.vx = (Math.random() - 0.5) * (isWebBeach ? 38 : isBeachTheme ? 16 : 14);
+        flower.vx = (Math.random() - 0.5) * (isWebBeach ? 20 : isBeachTheme ? 13 : 14);
         flower.vy = isWebBeach
-          ? (-1.0 - Math.random() * 4.0)
+          ? (-1.8 - Math.random() * 3.8)
           : isBeachTheme
-            ? (-3.2 - Math.random() * 7)
+            ? (-2.6 - Math.random() * 5.0)
             : (-2 - Math.random() * 6);
         flower.terminalVy = isWebBeach
-          ? (7.4 + Math.random() * 3.8)
+          ? (2.6 + Math.random() * 1.6)
           : isBeachTheme
-            ? (2.4 + Math.random() * 1.6)
+            ? (1.8 + Math.random() * 1.1)
             : (1.6 + Math.random() * 1.4);
         flower.uniqueFreq = 0.025 + Math.random() * 0.035;
         flower.uniquePhase = Math.random() * Math.PI * 2;
@@ -619,15 +622,15 @@ export default function FirecrackerCelebration({
         flower.scale = 1.0;
         flower.alpha = 1.0;
 
-        // Completely independent, very slow drift rotation (half clockwise, half counter-clockwise)
-        flower.rotSpeed = (Math.random() - 0.5) * (isWebBeach ? 0.025 : 0.015);
+        // Completely independent, gentle drift rotation (half clockwise, half counter-clockwise)
+        flower.rotSpeed = (Math.random() - 0.5) * (isWebBeach ? 0.016 : 0.012);
         flower.rotation = Math.random() * Math.PI * 2;
 
         flower.age = 0;
         flower.maxAge = isWebBeach
-          ? (105 + Math.floor(Math.random() * 30))
+          ? (190 + Math.floor(Math.random() * 45))
           : isBeachTheme
-            ? (180 + Math.floor(Math.random() * 45))
+            ? (210 + Math.floor(Math.random() * 45))
             : (230 + Math.floor(Math.random() * 50));
         flower.progress = 0;
         flower.hasPoppedSparkles = false;
@@ -753,12 +756,18 @@ export default function FirecrackerCelebration({
     }
   }, [getInactiveSpark, getInactiveFlower, activePalettes, isBeachTheme]);
 
-  // Main 60fps Animation Loop with Batched Path Rendering & Zero shadowBlur
-  const runAnimationLoop = useCallback(() => {
+  // Main 60fps-normalized Animation Loop with Batched Path Rendering & Zero shadowBlur
+  const runAnimationLoop = useCallback((timestamp?: number) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
+
+    const now = typeof timestamp === "number" ? timestamp : performance.now();
+    const elapsedMs = lastFrameTimeRef.current > 0 ? (now - lastFrameTimeRef.current) : 16.6667;
+    lastFrameTimeRef.current = now;
+    // Normalize physics step to 60fps so 120Hz/144Hz screens match 60Hz timing
+    const dt = Math.min(2.2, Math.max(0.25, elapsedMs / 16.6667));
 
     const width = window.innerWidth;
     const height = window.innerHeight;
@@ -776,7 +785,7 @@ export default function FirecrackerCelebration({
       for (let i = 0; i < flashes.length; i++) {
         const f = flashes[i];
         if (!f || !f.active) continue;
-        f.alpha -= f.decay;
+        f.alpha -= f.decay * dt;
         if (f.alpha <= 0) {
           f.active = false;
         } else {
@@ -797,7 +806,7 @@ export default function FirecrackerCelebration({
       if (!ftn || !ftn.active) continue;
 
       activeCount++;
-      ftn.framesLeft--;
+      ftn.framesLeft -= dt;
       if (ftn.framesLeft <= 0) {
         ftn.active = false;
         continue;
@@ -805,25 +814,29 @@ export default function FirecrackerCelebration({
 
       const nozzleX = width * ftn.xRatio;
       const nozzleY = height * ftn.yRatio;
-      const emitCount = isMobile ? 5 : 6;
+      const emitRate = isMobile ? 3.5 : 4.5;
+      ftn.emitAccum += emitRate * dt;
+      const emitCount = Math.floor(ftn.emitAccum);
+      ftn.emitAccum -= emitCount;
+
       for (let k = 0; k < emitCount; k++) {
         const sp = getInactiveSpark();
         if (!sp) break;
 
-        const baseSpeed = isMobile ? 15.0 : 19.5;
-        const vyVal = -baseSpeed - Math.random() * 5.0;
-        const subStep = (k + Math.random() * 0.5) / emitCount;
+        const baseSpeed = isMobile ? 10.5 : 13.5;
+        const vyVal = -baseSpeed - Math.random() * 3.5;
+        const subStep = (k + Math.random() * 0.5) / Math.max(1, emitCount);
 
         sp.active = true;
         sp.x = nozzleX + (Math.random() - 0.5) * (isMobile ? 12 : 16);
         // Interpolate along launch trajectory so there is zero vertical spacing
         sp.y = nozzleY + vyVal * subStep;
-        sp.vx = (Math.random() - 0.5) * (isMobile ? 1.9 : 2.6);
+        sp.vx = (Math.random() - 0.5) * (isMobile ? 1.8 : 2.4);
         sp.vy = vyVal;
-        sp.drag = 0.928;
-        sp.gravity = 0.045;
-        sp.alpha = 0.42 + Math.random() * 0.16;
-        sp.decay = 0.011 + Math.random() * 0.005;
+        sp.drag = 0.942;
+        sp.gravity = 0.025;
+        sp.alpha = 0.40 + Math.random() * 0.14;
+        sp.decay = 0.0085 + Math.random() * 0.004;
         sp.size = isMobile ? (15 + Math.random() * 8) : (18 + Math.random() * 10);
         sp.spriteKey = Math.random() < 0.78 ? ftn.colorKey : ftn.accentKey;
         sp.type = "colorPlume";
@@ -839,18 +852,18 @@ export default function FirecrackerCelebration({
       if (!r || !r.active) continue;
 
       activeCount++;
-      r.age++;
+      r.age += dt;
       const prevX = r.x;
       const prevY = r.y;
-      r.vy += r.gravity;
-      r.y += r.vy;
+      r.vy += r.gravity * dt;
+      r.y += r.vy * dt;
       // Sinusoidal horizontal Mach-wobble as rocket climbs
-      r.x += r.vx + Math.sin(r.age * 0.4 + r.phase) * 1.3;
+      r.x += (r.vx + Math.sin(r.age * 0.4 + r.phase) * 1.3) * dt;
 
       if (isBeachTheme) {
-        // Beach Colour Shot Trail: dense interpolated gulal puffs along the fast climb path (zero fire sparks)
+        // Beach Colour Shot Trail: dense interpolated gulal puffs along climb path (zero fire sparks)
         const gulalKey = BEACH_GULAL_COLORS[r.paletteIndex % BEACH_GULAL_COLORS.length];
-        const steps = isMobile ? 5 : 6;
+        const steps = isMobile ? 3 : 4;
         for (let p = 0; p < steps; p++) {
           const puff = getInactiveSpark();
           if (!puff) break;
@@ -859,12 +872,12 @@ export default function FirecrackerCelebration({
           puff.active = true;
           puff.x = prevX + (r.x - prevX) * t + (Math.random() - 0.5) * 4;
           puff.y = prevY + (r.y - prevY) * t + (Math.random() - 0.5) * 4;
-          puff.vx = (Math.random() - 0.5) * 0.9;
-          puff.vy = Math.random() * 0.8 + 0.2;
-          puff.drag = 0.90;
-          puff.gravity = 0.015;
-          puff.alpha = 0.46 + Math.random() * 0.14;
-          puff.decay = 0.017 + Math.random() * 0.005;
+          puff.vx = (Math.random() - 0.5) * 0.75;
+          puff.vy = Math.random() * 0.65 + 0.15;
+          puff.drag = 0.92;
+          puff.gravity = 0.01;
+          puff.alpha = 0.42 + Math.random() * 0.14;
+          puff.decay = 0.012 + Math.random() * 0.004;
           puff.size = isMobile ? (12 + Math.random() * 6) : (14 + Math.random() * 8);
           puff.spriteKey = gulalKey;
           puff.type = "colorPlume";
@@ -961,20 +974,21 @@ export default function FirecrackerCelebration({
         if (!s || !s.active || s.type !== "colorPlume") continue;
 
         activeCount++;
-        s.age++;
-        s.alpha -= s.decay;
+        s.age += dt;
+        s.alpha -= s.decay * dt;
 
         if (s.alpha <= 0) {
           s.active = false;
           continue;
         }
 
-        s.vx *= s.drag;
-        s.vy *= s.drag;
-        s.vy += s.gravity;
-        s.x += s.vx + Math.sin(s.age * 0.12 + s.id) * 0.28;
-        s.y += s.vy;
-        s.size += 0.28;
+        const dragFactor = Math.pow(s.drag, dt);
+        s.vx *= dragFactor;
+        s.vy *= dragFactor;
+        s.vy += s.gravity * dt;
+        s.x += (s.vx + Math.sin(s.age * 0.12 + s.id) * 0.28) * dt;
+        s.y += s.vy * dt;
+        s.size += 0.20 * dt;
 
         const spr = sprites[s.spriteKey] || sprites["gulalMagenta"];
         if (spr) {
@@ -1013,8 +1027,8 @@ export default function FirecrackerCelebration({
       if (!s || !s.active || s.type === "colorPlume") continue;
 
       activeCount++;
-      s.age++;
-      s.alpha -= s.decay;
+      s.age += dt;
+      s.alpha -= s.decay * dt;
 
       if (s.alpha <= 0) {
         s.active = false;
@@ -1030,11 +1044,12 @@ export default function FirecrackerCelebration({
       }
 
       // Physics: Stokes' air drag & gravity
-      s.vx *= s.drag;
-      s.vy *= s.drag;
-      s.vy += s.gravity;
-      s.x += s.vx;
-      s.y += s.vy;
+      const dragFactor = Math.pow(s.drag, dt);
+      s.vx *= dragFactor;
+      s.vy *= dragFactor;
+      s.vy += s.gravity * dt;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
 
       let spr = sprites[s.spriteKey] || sprites["gold"];
       let drawSize = s.size;
@@ -1073,20 +1088,22 @@ export default function FirecrackerCelebration({
       if (!f || !f.active) continue;
 
       activeCount++;
-      f.age++;
+      f.age += dt;
       f.progress = Math.min(1.0, f.age / f.maxAge);
 
       // --- Stage 1 & 2: Wide Spread & Parachute Rain Fall ---
-      // Smooth horizontal air drag (web beach keeps wider canopy carry; mobile stays untouched)
+      // Smooth horizontal air drag & gentle settling into parachute glide
       const isWebBeach = isBeachTheme && !isMobile;
-      f.vx *= isWebBeach ? 0.955 : 0.94;
+      const horizDrag = Math.pow(isWebBeach ? 0.955 : 0.94, dt);
+      const settleRate = isBeachTheme ? (isWebBeach ? 0.055 : 0.048) : 0.06;
+      f.vx *= horizDrag;
       // Smoothly accelerate downward to individual terminal fall speed
-      f.vy += (f.terminalVy - f.vy) * (isWebBeach ? 0.14 : 0.06);
+      f.vy += (f.terminalVy - f.vy) * (1 - Math.pow(1 - settleRate, dt));
       // Tiny independent air drift (unique frequency & phase per flower)
-      f.x += f.vx + Math.sin(f.age * f.uniqueFreq + f.uniquePhase) * 0.45;
-      f.y += f.vy;
+      f.x += (f.vx + Math.sin(f.age * f.uniqueFreq + f.uniquePhase) * 0.45) * dt;
+      f.y += f.vy * dt;
       // Completely independent, very slow drift rotation (never in sync)
-      f.rotation += f.rotSpeed;
+      f.rotation += f.rotSpeed * dt;
 
       // --- Stage 2 & 3: Stay 100% Solid & Vibrant, then Sparkle Pop Vanish ---
       if (f.progress < 0.82) {
@@ -1172,6 +1189,7 @@ export default function FirecrackerCelebration({
     }
     if (isSleepingRef.current) {
       isSleepingRef.current = false;
+      lastFrameTimeRef.current = performance.now();
       if (animFrameIdRef.current) cancelAnimationFrame(animFrameIdRef.current);
       animFrameIdRef.current = requestAnimationFrame(runAnimationLoop);
     }
@@ -1214,8 +1232,8 @@ export default function FirecrackerCelebration({
     }
 
     const deltaH = available.y - available.targetY;
-    available.gravity = isBeachTheme ? 0.55 : 0.15;
-    available.vy = -Math.sqrt(2 * available.gravity * deltaH) * (isBeachTheme ? 1.15 : 1.05);
+    available.gravity = isBeachTheme ? 0.22 : 0.15;
+    available.vy = -Math.sqrt(2 * available.gravity * deltaH) * (isBeachTheme ? 1.06 : 1.05);
     available.vx = (Math.random() - 0.5) * 0.8;
     available.age = 0;
     available.phase = Math.random() * Math.PI * 2;
@@ -1232,8 +1250,22 @@ export default function FirecrackerCelebration({
         canvas.style.zIndex = "15";
       }
 
+      const prefersReducedMotion =
+        typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+      if (prefersReducedMotion) {
+        const reducedEndTimeout = setTimeout(() => {
+          if (typeof window !== "undefined") {
+            window.dispatchEvent(new CustomEvent("shadi:firecrackers-completed"));
+          }
+        }, 1200);
+        salvoTimeoutsRef.current.push(reducedEndTimeout);
+        return;
+      }
+
       if (isBeachTheme) {
-        // Beach Celebration: Vibrant Rising Colour Plumes framing the couple + Grand Aerial Pushpavarsha
+        // Beach Celebration: Graceful Rising Colour Plumes framing the couple + Choreographed Pushpavarsha
         const fountainConfigs = [
           { xRatio: 0.11, colorKey: "gulalCoral", accentKey: "gulalPeach" },
           { xRatio: 0.25, colorKey: "gulalSaffron", accentKey: "gulalCoral" },
@@ -1245,19 +1277,20 @@ export default function FirecrackerCelebration({
           fountains[i].active = true;
           fountains[i].xRatio = fountainConfigs[i].xRatio;
           fountains[i].yRatio = 0.94;
-          fountains[i].framesLeft = 120; // ~2.0s brisk colour plume fountain
+          fountains[i].framesLeft = 170; // ~2.8s gentle colour plume fountain
+          fountains[i].emitAccum = 0;
           fountains[i].colorKey = fountainConfigs[i].colorKey;
           fountains[i].accentKey = fountainConfigs[i].accentKey;
         }
         wakeUpEngine();
 
         const flowerSalvo = [
-          { xRatio: 0.22, delay: 0, targetYRatio: 0.18 },
-          { xRatio: 0.50, delay: 120, targetYRatio: 0.15 },
-          { xRatio: 0.78, delay: 240, targetYRatio: 0.19 },
-          { xRatio: 0.35, delay: 480, targetYRatio: 0.22 },
-          { xRatio: 0.65, delay: 660, targetYRatio: 0.21 },
-          { xRatio: 0.50, delay: 860, targetYRatio: 0.17 },
+          { xRatio: 0.22, delay: 0, targetYRatio: 0.19 },
+          { xRatio: 0.50, delay: 380, targetYRatio: 0.16 },
+          { xRatio: 0.78, delay: 780, targetYRatio: 0.20 },
+          { xRatio: 0.35, delay: 1250, targetYRatio: 0.22 },
+          { xRatio: 0.65, delay: 1750, targetYRatio: 0.21 },
+          { xRatio: 0.50, delay: 2300, targetYRatio: 0.17 },
         ];
         flowerSalvo.forEach((shot) => {
           const timeoutId = setTimeout(() => {
