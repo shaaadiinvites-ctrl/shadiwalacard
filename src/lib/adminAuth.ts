@@ -105,7 +105,7 @@ export function validateAdminCredentials(
     },
     {
       username: process.env.ADMIN_USERNAME_2 || "Shakti123",
-      password: process.env.ADMIN_PASSWORD_2 || "shaktiheen123",
+      password: process.env.ADMIN_PASSWORD_2 || "Shaktiman123",
     },
   ];
 
