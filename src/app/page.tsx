@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { LiquidButton } from '@/components/ui/liquid-glass-button';
 import { usePostHog } from 'posthog-js/react';
+import ProcessScreencastSection from '@/components/ProcessScreencastSection';
 
 const Smooth3DSlideshow = dynamic(() => import('@/components/templates/project3/originkit/ui/coverflowgallery'), {
   ssr: false,
@@ -226,17 +227,52 @@ export default function HomePage() {
 
   useEffect(() => {
     let ticking = false;
+    let isCollectionVisible = false;
+    let isHowCtaVisible = false;
+
+    const updateStickyVisibility = () => {
+      setShowStickyBar(window.scrollY > 480 && !isCollectionVisible && !isHowCtaVisible);
+    };
+
     const handleScroll = () => {
       if (!ticking) {
         window.requestAnimationFrame(() => {
-          setShowStickyBar(window.scrollY > 480);
+          updateStickyVisibility();
           ticking = false;
         });
         ticking = true;
       }
     };
+
+    const collectionEl = document.getElementById('sf-collection');
+    const howCtaEl = document.getElementById('sf-how-cta');
+
+    const observer = typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.target.id === 'sf-collection') {
+                isCollectionVisible = entry.isIntersecting;
+              } else if (entry.target.id === 'sf-how-cta') {
+                isHowCtaVisible = entry.isIntersecting;
+              }
+            }
+            updateStickyVisibility();
+          },
+          { threshold: 0.1 }
+        )
+      : null;
+
+    if (observer) {
+      if (collectionEl) observer.observe(collectionEl);
+      if (howCtaEl) observer.observe(howCtaEl);
+    }
+
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      observer?.disconnect();
+    };
   }, []);
 
   useEffect(() => {
@@ -1224,56 +1260,8 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* ─────────────────── HOW IT WORKS ─────────────────── */}
-      <section id="sf-how" className="sf-content-lazy" style={{ 
-        position: 'relative',
-        background: 'linear-gradient(180deg, #0a0405 0%, #120608 45%, #080304 85%, #050505 100%)', 
-        padding: '120px 20px', 
-        display: 'flex', 
-        alignItems: 'center', 
-        justifyContent: 'center',
-        overflow: 'hidden'
-      }}>
-        <div className="sf-container" style={{ maxWidth: 1000, width: '100%' }}>
-          <div style={{ textAlign: 'center', marginBottom: 48 }}>
-            <h2 className="sf-section-h2" style={{ fontFamily: "var(--font-display), 'Montserrat', sans-serif", fontWeight: 600, color: '#FFFFFF', margin: 0, letterSpacing: '-0.5px' }}>
-              How it <em style={{ color: '#e11d48', fontStyle: 'italic' }}>Works.</em>
-            </h2>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 24 }}>
-            {/* Step 1 */}
-            <div className="sf-step-card" style={{ position: 'relative', overflow: 'hidden', background: 'linear-gradient(145deg, rgba(20,20,20,0.95) 0%, rgba(5,5,5,0.95) 100%)', backdropFilter: 'blur(10px)', borderRadius: 24, padding: 'clamp(36px, 5vw, 56px) clamp(22px, 4vw, 32px)', textAlign: 'left', boxShadow: '0 8px 32px rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.05)' }}>
-              <div style={{ position: 'absolute', right: '-10px', bottom: '-20px', fontSize: 'clamp(5rem, 11vw, 7.5rem)', fontWeight: 900, color: 'rgba(255,255,255,0.05)', lineHeight: 1, userSelect: 'none', pointerEvents: 'none', fontFamily: "var(--font-display), 'Montserrat', sans-serif" }}>01</div>
-              <div style={{ width: 48, height: 48, borderRadius: '50%', background: 'rgba(225, 29, 72, 0.1)', color: '#e11d48', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 24 }}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ fillOpacity: 0.15 }}><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
-              </div>
-              <h3 style={{ fontFamily: "var(--font-display), 'Montserrat', sans-serif", fontSize: '1.375rem', color: '#FFFFFF', marginBottom: 12, fontWeight: 600 }}>Buy The Invite</h3>
-              <p style={{ fontSize: '0.95rem', color: 'rgba(255,255,255,0.7)', lineHeight: 1.6, position: 'relative', zIndex: 2 }}>Make the Grand Palace design yours in seconds with a simple, secure checkout.</p>
-            </div>
-            
-            {/* Step 2 */}
-            <div className="sf-step-card" style={{ position: 'relative', overflow: 'hidden', background: 'linear-gradient(145deg, rgba(20,20,20,0.95) 0%, rgba(5,5,5,0.95) 100%)', backdropFilter: 'blur(10px)', borderRadius: 24, padding: 'clamp(36px, 5vw, 56px) clamp(22px, 4vw, 32px)', textAlign: 'left', boxShadow: '0 8px 32px rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.05)' }}>
-              <div style={{ position: 'absolute', right: '-10px', bottom: '-20px', fontSize: 'clamp(5rem, 11vw, 7.5rem)', fontWeight: 900, color: 'rgba(255,255,255,0.05)', lineHeight: 1, userSelect: 'none', pointerEvents: 'none', fontFamily: "var(--font-display), 'Montserrat', sans-serif" }}>02</div>
-              <div style={{ width: 48, height: 48, borderRadius: '50%', background: 'rgba(225, 29, 72, 0.1)', color: '#e11d48', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 24 }}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ fillOpacity: 0.15 }}><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-              </div>
-              <h3 style={{ fontFamily: "var(--font-display), 'Montserrat', sans-serif", fontSize: '1.375rem', color: '#FFFFFF', marginBottom: 12, fontWeight: 600 }}>Add Your Magic</h3>
-              <p style={{ fontSize: '0.95rem', color: 'rgba(255,255,255,0.7)', lineHeight: 1.6, position: 'relative', zIndex: 2 }}>Upload couple photos, add all the events and functions with timings, and location.</p>
-            </div>
-
-            {/* Step 3 */}
-            <div className="sf-step-card" style={{ position: 'relative', overflow: 'hidden', background: 'linear-gradient(145deg, rgba(20,20,20,0.95) 0%, rgba(5,5,5,0.95) 100%)', backdropFilter: 'blur(10px)', borderRadius: 24, padding: 'clamp(36px, 5vw, 56px) clamp(22px, 4vw, 32px)', textAlign: 'left', boxShadow: '0 8px 32px rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.05)' }}>
-              <div style={{ position: 'absolute', right: '-10px', bottom: '-20px', fontSize: 'clamp(5rem, 11vw, 7.5rem)', fontWeight: 900, color: 'rgba(255,255,255,0.05)', lineHeight: 1, userSelect: 'none', pointerEvents: 'none', fontFamily: "var(--font-display), 'Montserrat', sans-serif" }}>03</div>
-              <div style={{ width: 48, height: 48, borderRadius: '50%', background: 'rgba(225, 29, 72, 0.1)', color: '#e11d48', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 24 }}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ fillOpacity: 0.15 }}><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
-              </div>
-              <h3 style={{ fontFamily: "var(--font-display), 'Montserrat', sans-serif", fontSize: '1.375rem', color: '#FFFFFF', marginBottom: 12, fontWeight: 600 }}>Share The Link</h3>
-              <p style={{ fontSize: '0.95rem', color: 'rgba(255,255,255,0.7)', lineHeight: 1.6, position: 'relative', zIndex: 2 }}>No more basic PDFs or videos! Send your interactive web link to family and friends anywhere.</p>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* ─────────────────── HOW IT WORKS (30S SCREENCAST WALKTHROUGH) ─────────────────── */}
+      <ProcessScreencastSection />
 
       {/* ------------------- MULTI-DEVICE RESPONSIVE SHOWCASE ------------------- */}
       <section id="sf-devices" className="sf-content-lazy" style={{ 
@@ -1601,9 +1589,9 @@ export default function HomePage() {
             2 Signature Templates
           </span>
           <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-            <span style={{ fontSize: '0.875rem', fontWeight: 800, color: '#ffbc4b', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>₹799</span>
+            <span style={{ fontSize: '0.875rem', fontWeight: 800, color: '#ffbc4b', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>From ₹699</span>
             <span style={{ fontSize: '0.688rem', color: 'rgba(255,255,255,0.45)', textDecoration: 'line-through', fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>₹1,299</span>
-            <span style={{ fontSize: '0.625rem', fontWeight: 700, color: '#4ade80', background: 'rgba(74, 222, 128, 0.12)', padding: '1px 5px', borderRadius: '4px', lineHeight: 1 }}>38% OFF</span>
+            <span style={{ fontSize: '0.625rem', fontWeight: 700, color: '#4ade80', background: 'rgba(74, 222, 128, 0.12)', padding: '1px 5px', borderRadius: '4px', lineHeight: 1 }}>Up to 46% OFF</span>
           </div>
         </div>
 

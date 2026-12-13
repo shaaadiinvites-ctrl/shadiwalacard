@@ -35,6 +35,7 @@ function CartPageContent() {
 
   // Firebase OTP State
   const [isVerified, setIsVerified] = useState(false);
+  const [verifiedIdToken, setVerifiedIdToken] = useState("");
   const [showOtpModal, setShowOtpModal] = useState(false);
   const [confirmationResult, setConfirmationResult] = useState<any>(null);
   const [verifying, setVerifying] = useState(false);
@@ -345,14 +346,15 @@ function CartPageContent() {
 
       setOtpSuccess(true);
       setIsVerified(true);
+      setVerifiedIdToken(token);
 
       // Brief delay so user clearly sees the satisfying green feedback on the OTP boxes
       await new Promise((resolve) => setTimeout(resolve, 600));
 
       setShowOtpModal(false);
 
-      // Seamless One-Click Transition: Immediately open Razorpay payment modal!
-      await initiateRazorpayPayment(fullPhone);
+      // Seamless One-Click Transition: Initiate order (skips payment if verified free/owner)
+      await initiateRazorpayPayment(fullPhone, token);
       setOtpSuccess(false);
     } catch (err: any) {
       console.error("Error verifying OTP", err);
@@ -373,7 +375,7 @@ function CartPageContent() {
     }
   };
 
-  const initiateRazorpayPayment = async (overridePhone?: string) => {
+  const initiateRazorpayPayment = async (overridePhone?: string, overrideIdToken?: string) => {
     if (!template || loadingRazorpay) return;
 
     setLoadingRazorpay(true);
@@ -383,12 +385,18 @@ function CartPageContent() {
 
     try {
       const checkoutPhone = overridePhone || `${countryCode}${phone.replace(/\D/g, '')}`;
+      const idTokenToSend = overrideIdToken || verifiedIdToken || undefined;
 
       // 1. Create order on server
       const createRes = await fetch("/api/razorpay/create-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ templateId: template.id, couponCode, phone: checkoutPhone }),
+        body: JSON.stringify({
+          templateId: template.id,
+          couponCode,
+          phone: checkoutPhone,
+          firebaseIdToken: idTokenToSend,
+        }),
       });
 
       const orderData = await createRes.json();
@@ -874,6 +882,7 @@ function CartPageContent() {
                     onChange={(e) => {
                       setCountryCode(e.target.value);
                       setIsVerified(false);
+                      setVerifiedIdToken("");
                       if (error) setError("");
                       cleanupRecaptcha();
                     }}
@@ -900,6 +909,7 @@ function CartPageContent() {
                       onChange={(e) => {
                         setPhone(e.target.value.replace(/\D/g, ''));
                         setIsVerified(false);
+                        setVerifiedIdToken("");
                         if (error) setError("");
                         cleanupRecaptcha();
                       }}
@@ -944,6 +954,7 @@ function CartPageContent() {
                       type="button"
                       onClick={() => {
                         setIsVerified(false);
+                        setVerifiedIdToken("");
                         cleanupRecaptcha();
                         setTimeout(() => phoneInputRef.current?.focus(), 50);
                       }}

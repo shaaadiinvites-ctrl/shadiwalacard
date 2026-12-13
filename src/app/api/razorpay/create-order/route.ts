@@ -4,6 +4,32 @@ import { createServerSupabaseClient } from "@/lib/supabaseServer";
 import { getTemplate, TEMPLATES } from "@/lib/templates";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { getClientGeo } from "@/lib/geo";
+import { auth as firebaseAuth } from "@/lib/firebaseAdmin";
+
+const SKIP_PAYMENT_PHONES = new Set(
+  (process.env.VIP_SKIP_PAYMENT_PHONES || "8800115139")
+    .split(",")
+    .map((p) => p.replace(/\D/g, "").slice(-10))
+    .filter(Boolean)
+);
+
+async function isVerifiedSkipPhone(
+  customerPhone: string | undefined,
+  firebaseIdToken: string | undefined
+): Promise<boolean> {
+  const requestedDigits = (customerPhone || "").replace(/\D/g, "").slice(-10);
+  if (!requestedDigits || !SKIP_PAYMENT_PHONES.has(requestedDigits) || !firebaseIdToken) {
+    return false;
+  }
+  try {
+    const decoded = await firebaseAuth.verifyIdToken(firebaseIdToken);
+    const tokenDigits = (decoded.phone_number || "").replace(/\D/g, "").slice(-10);
+    return Boolean(tokenDigits && tokenDigits === requestedDigits);
+  } catch (err) {
+    console.warn("Skip-payment phone token verification failed:", err);
+    return false;
+  }
+}
 
 // Cloudflare Turnstile (free CAPTCHA) verification. If TURNSTILE_SECRET_KEY
 // isn't set, this no-ops and lets requests through — so the site keeps
@@ -93,7 +119,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Too many attempts. Please wait a few minutes and try again." }, { status: 429 });
     }
 
-    const { templateId, turnstileToken, couponCode, phone: customerPhone } = await req.json();
+    const { templateId, turnstileToken, couponCode, phone: customerPhone, firebaseIdToken } = await req.json();
 
     if (!(await verifyTurnstile(turnstileToken, ip))) {
       return NextResponse.json({ error: "Verification failed. Please refresh the page and try again." }, { status: 400 });
@@ -141,9 +167,14 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const isVipBypass = await isVerifiedSkipPhone(customerPhone, firebaseIdToken);
+    if (isVipBypass) {
+      finalPrice = 0;
+    }
+
     const discountAmountInr = template.priceInr - finalPrice;
 
-    // 100% OFF Coupon Flow: Zero-cost order created directly in verified status
+    // Zero-cost flow (100% OFF coupon or verified owner skip phone): Create verified order directly
     if (finalPrice === 0) {
       const freeOrderId = `free_order_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
       const freePaymentId = `free_pay_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -156,11 +187,13 @@ export async function POST(req: NextRequest) {
         status: "verified",
         verified_at: new Date().toISOString(),
         customer_phone: customerPhone || null,
-        coupon_id: couponRow?.id || null,
-        coupon_code: cleanCoupon || null,
+        coupon_id: isVipBypass ? null : couponRow?.id || null,
+        coupon_code: isVipBypass ? null : cleanCoupon || null,
         discount_amount_inr: discountAmountInr,
-        payment_method: "coupon_100",
-        payment_method_details: `Free 100% OFF coupon (${cleanCoupon})`,
+        payment_method: isVipBypass ? "owner_skip" : "coupon_100",
+        payment_method_details: isVipBypass
+          ? `Verified owner phone (${customerPhone})`
+          : `Free 100% OFF coupon (${cleanCoupon})`,
         razorpay_metadata: { geo },
         client_ip: geo.ip || null,
         client_city: geo.city || null,
