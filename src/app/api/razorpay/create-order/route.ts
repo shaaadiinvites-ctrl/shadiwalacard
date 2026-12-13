@@ -132,9 +132,7 @@ export async function POST(req: NextRequest) {
         finalPrice = Math.max(9, template.priceInr - couponRow.discount_value);
       }
     } else {
-      if (cleanCoupon === "SAARTHI100") {
-        finalPrice = 0;
-      } else if (cleanCoupon === "SHADI10") {
+      if (cleanCoupon === "SHADI10") {
         finalPrice = finalPrice - Math.round(finalPrice * 0.1);
       } else if (cleanCoupon === "SHADI790" || cleanCoupon === "RD790" || cleanCoupon === "RS790" || cleanCoupon === "TEST9") {
         finalPrice = Math.max(9, finalPrice - 790);

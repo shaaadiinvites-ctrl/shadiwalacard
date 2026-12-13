@@ -48,6 +48,8 @@ interface WeddingItem {
   country: string;
   eventsCount: number;
   price: number;
+  couponCode?: string | null;
+  discountAmount?: number;
   createdAt: string;
   isTest?: boolean;
   analytics: CardAnalytics;
@@ -144,7 +146,8 @@ export default function AdminDashboardPage() {
         w.names.toLowerCase().includes(q) ||
         w.slug.toLowerCase().includes(q) ||
         w.city.toLowerCase().includes(q) ||
-        w.email.toLowerCase().includes(q)
+        w.email.toLowerCase().includes(q) ||
+        (w.phone || '').toLowerCase().includes(q)
     );
   }, [data?.recentWeddings, searchQuery]);
 
@@ -774,13 +777,15 @@ export default function AdminDashboardPage() {
 
           {/* Table Container */}
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '880px' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '1080px' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.1)', color: 'rgba(255, 255, 255, 0.5)', fontSize: '12px', textTransform: 'uppercase' }}>
                   <th style={{ padding: '12px 14px' }}>Couple Names</th>
+                  <th style={{ padding: '12px 14px' }}>Registered Number</th>
                   <th style={{ padding: '12px 14px' }}>Location</th>
                   <th style={{ padding: '12px 14px' }}>Ceremonies</th>
                   <th style={{ padding: '12px 14px' }}>Guest Opens</th>
+                  <th style={{ padding: '12px 14px' }}>Amount Paid</th>
                   <th style={{ padding: '12px 14px' }}>Published Date</th>
                   <th style={{ padding: '12px 14px', textAlign: 'right' }}>Actions</th>
                 </tr>
@@ -834,6 +839,26 @@ export default function AdminDashboardPage() {
                           </div>
                         </td>
 
+                        <td style={{ padding: '14px', fontSize: '13px', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                          {w.phone && w.phone !== 'N/A' ? (
+                            <a
+                              href={`tel:${w.phone.replace(/\s+/g, '')}`}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                                color: 'rgba(255, 255, 255, 0.85)',
+                                textDecoration: 'none',
+                              }}
+                            >
+                              <Smartphone size={13} style={{ color: '#ffbc4b', opacity: 0.85 }} />
+                              <span>{w.phone}</span>
+                            </a>
+                          ) : (
+                            <span style={{ color: 'rgba(255, 255, 255, 0.4)' }}>N/A</span>
+                          )}
+                        </td>
+
                         <td style={{ padding: '14px', fontSize: '13px', color: 'rgba(255, 255, 255, 0.75)' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <MapPin size={13} style={{ color: 'rgba(255, 255, 255, 0.4)' }} />
@@ -853,6 +878,17 @@ export default function AdminDashboardPage() {
                               ({mapClicksCount} maps)
                             </span>
                           </div>
+                        </td>
+
+                        <td style={{ padding: '14px', fontSize: '13px', fontVariantNumeric: 'tabular-nums' }}>
+                          <div style={{ fontWeight: 700, color: w.price === 0 ? 'rgba(255, 255, 255, 0.65)' : '#FFFFFF' }}>
+                            ₹{(w.price ?? 0).toLocaleString('en-IN')}
+                          </div>
+                          {w.couponCode && (
+                            <div style={{ fontSize: '11px', color: '#ffbc4b', opacity: 0.85, marginTop: '2px' }}>
+                              Code: {w.couponCode}
+                            </div>
+                          )}
                         </td>
 
                         <td style={{ padding: '14px', fontSize: '13px', color: 'rgba(255, 255, 255, 0.6)' }}>
@@ -927,7 +963,7 @@ export default function AdminDashboardPage() {
                   })
                 ) : (
                   <tr>
-                    <td colSpan={6} style={{ textAlign: 'center', padding: '36px', color: 'rgba(255, 255, 255, 0.4)' }}>
+                    <td colSpan={8} style={{ textAlign: 'center', padding: '36px', color: 'rgba(255, 255, 255, 0.4)' }}>
                       No wedding invites matched your query.
                     </td>
                   </tr>

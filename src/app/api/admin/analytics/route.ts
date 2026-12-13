@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
       .from("weddings")
       .select(
         `id, slug, bride_name, groom_name, name_order, hashtag,
-         contact_number, primary_email, template_id, price_inr,
+         contact_number, primary_email, template_id, price_inr, payment_order_id,
          created_at, events, payment_status, rsvp1_name, rsvp1_phone, special_instructions`
       )
       .order("created_at", { ascending: false });
@@ -54,7 +54,7 @@ export async function GET(req: NextRequest) {
     const { data: paymentOrders, error: ordersError } = await supabase
       .from("payment_orders")
       .select(
-        `id, amount_inr, status, customer_phone, template_id,
+        `id, wedding_id, amount_inr, status, customer_phone, template_id,
          created_at, verified_at, used_at, discount_amount_inr, coupon_code`
       )
       .order("created_at", { ascending: false });
@@ -127,15 +127,39 @@ export async function GET(req: NextRequest) {
       const dayKey = dateStr.split("T")[0];
       if (dailyMap[dayKey]) {
         dailyMap[dayKey].orders += 1;
-        dailyMap[dayKey].revenue += Number(o.amount_inr) || 799;
+        dailyMap[dayKey].revenue += Number(o.amount_inr ?? 0);
       }
     });
 
     const revenueTrend = Object.values(dailyMap);
 
+    // Index payment orders so each wedding maps to the exact net amount paid & coupon used
+    const orderById = new Map<string, any>();
+    const orderByWeddingId = new Map<string, any>();
+    allOrders.forEach((o) => {
+      if (o.id) orderById.set(o.id, o);
+      if (o.wedding_id && !orderByWeddingId.has(o.wedding_id)) {
+        orderByWeddingId.set(o.wedding_id, o);
+      }
+    });
+
     // Format all weddings and parse card-level analytics
     const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "shadiwalacard.com";
     const recentWeddings = allWeddings.map((w) => {
+      const matchedOrder =
+        (w.payment_order_id ? orderById.get(w.payment_order_id) : undefined) ||
+        orderByWeddingId.get(w.id);
+      const amountPaid =
+        matchedOrder?.amount_inr != null
+          ? Number(matchedOrder.amount_inr)
+          : w.price_inr != null
+            ? Number(w.price_inr)
+            : getTemplate(w.template_id).priceInr;
+      const couponCode = matchedOrder?.coupon_code || null;
+      const discountAmount =
+        matchedOrder?.discount_amount_inr != null
+          ? Number(matchedOrder.discount_amount_inr)
+          : 0;
       const coupleNames =
         w.name_order === "bride_first"
           ? `${w.bride_name} & ${w.groom_name}`
@@ -188,13 +212,15 @@ export async function GET(req: NextRequest) {
         groom: w.groom_name,
         hashtag: w.hashtag || null,
         email: w.primary_email || "N/A",
-        phone: w.contact_number || "N/A",
+        phone: w.contact_number || matchedOrder?.customer_phone || "N/A",
         templateId: w.template_id || "grand-palace",
         templateName: getTemplate(w.template_id).name,
         city,
         country: "India",
         eventsCount: eventsList.length,
-        price: Number(w.price_inr) || 799,
+        price: amountPaid,
+        couponCode,
+        discountAmount,
         createdAt: w.created_at,
         isTest,
         analytics: cardAnalytics,

@@ -84,6 +84,13 @@ export function verifyAdminToken(token: string | undefined | null): {
   }
 }
 
+function timingSafeMatch(input: string, expected: string): boolean {
+  const a = Buffer.from(input, "utf8");
+  const b = Buffer.from(expected, "utf8");
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
 /**
  * Validates admin credentials using timing-safe comparison to prevent timing attacks.
  */
@@ -91,29 +98,30 @@ export function validateAdminCredentials(
   usernameInput: string,
   passwordInput: string
 ): boolean {
-  const adminUsername = process.env.ADMIN_USERNAME || "hkhatter94";
-  const adminPassword = process.env.ADMIN_PASSWORD;
+  const candidates: Array<{ username: string; password?: string }> = [
+    {
+      username: process.env.ADMIN_USERNAME || "hkhatter94",
+      password: process.env.ADMIN_PASSWORD,
+    },
+    {
+      username: process.env.ADMIN_USERNAME_2 || "Shakti123",
+      password: process.env.ADMIN_PASSWORD_2 || "shaktiheen123",
+    },
+  ];
 
-  if (!adminPassword) {
-    return false;
+  const trimmedUsername = usernameInput.trim();
+  let matched = false;
+
+  for (const candidate of candidates) {
+    if (!candidate.password) continue;
+    const uMatch = timingSafeMatch(trimmedUsername, candidate.username.trim());
+    const pMatch = timingSafeMatch(passwordInput, candidate.password);
+    if (uMatch && pMatch) {
+      matched = true;
+    }
   }
 
-  try {
-    const usernameMatch = crypto.timingSafeEqual(
-      Buffer.from(usernameInput.trim()),
-      Buffer.from(adminUsername.trim())
-    );
-
-    const passwordMatch = crypto.timingSafeEqual(
-      Buffer.from(passwordInput),
-      Buffer.from(adminPassword)
-    );
-
-    return usernameMatch && passwordMatch;
-  } catch {
-    // timingSafeEqual throws if buffers are different lengths
-    return false;
-  }
+  return matched;
 }
 
 /**

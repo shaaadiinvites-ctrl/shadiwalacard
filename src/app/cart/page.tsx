@@ -139,11 +139,7 @@ function CartPageContent() {
 
   const handleApplyCoupon = () => {
     const code = couponCode.trim().toUpperCase();
-    if (code === "SAARTHI100") {
-      setDiscountPercent(100);
-      setFlatDiscount(0);
-      setError("");
-    } else if (code === "SHADI10") {
+    if (code === "SHADI10") {
       setDiscountPercent(10);
       setFlatDiscount(0);
       setError("");
