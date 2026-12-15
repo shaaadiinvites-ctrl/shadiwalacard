@@ -23,6 +23,7 @@ interface Milestone {
   shortLabel: string;
   previewBadge: string;
   previewUrl: string;
+  videoSrc: string;
   title: string;
   subtitle: string;
   highlight: string;
@@ -35,6 +36,7 @@ const MILESTONES: Milestone[] = [
     shortLabel: "1. Theme",
     previewBadge: "Screen Preview · Step 1: Pick Theme",
     previewUrl: "shadiwalacard.com/cart",
+    videoSrc: "/step1_grand_palace_to_checkout.mp4",
     title: "Pick Design & Unlock",
     subtitle: "Choose a theme, verify phone OTP, and unlock instant access.",
     highlight: "One-time pay • Zero subscription",
@@ -45,6 +47,7 @@ const MILESTONES: Milestone[] = [
     shortLabel: "2. Details",
     previewBadge: "Screen Preview · Step 2: Details & GPS",
     previewUrl: "shadiwalacard.com/form",
+    videoSrc: "/step2_details_to_photos.mp4",
     title: "Fill Details & Photos",
     subtitle: "Add couple names, Google Maps venue pin, and photos easily.",
     highlight: "1-Tap GPS + Hindi/English ready",
@@ -55,6 +58,7 @@ const MILESTONES: Milestone[] = [
     shortLabel: "3. Share",
     previewBadge: "Screen Preview · Step 3: Share & Edit",
     previewUrl: "aditya-ananya.shadiwalacard.com",
+    videoSrc: "/step3_whatsapp_share.mp4",
     title: "Share & Edit Anytime",
     subtitle: "Send your custom link on WhatsApp and tweak details anytime.",
     highlight: "Unlimited shares • Private edit link",
@@ -131,26 +135,17 @@ export default function ProcessScreencastSection({ videoSrc }: ProcessScreencast
     scrollTrackToPhase(activePhase);
   }, [activePhase, scrollTrackToPhase]);
 
-  // Auto-advance timer strictly 1 -> 2 -> 3 -> 1 (StrictMode-safe)
+  // Sync video playback on step change & play/pause toggle
   useEffect(() => {
-    if (videoSrc || !isAutoPlaying) return;
-
-    let elapsed = 0;
-    const tickMs = 50;
-
-    const timer = window.setInterval(() => {
-      elapsed += tickMs;
-      if (elapsed >= PHASE_DURATION) {
-        window.clearInterval(timer);
-        setProgress(0);
-        setActivePhase((activePhase + 1) % TOTAL_STEPS);
-      } else {
-        setProgress((elapsed / PHASE_DURATION) * 100);
-      }
-    }, tickMs);
-
-    return () => window.clearInterval(timer);
-  }, [isAutoPlaying, videoSrc, activePhase]);
+    if (videoSrc) return;
+    const vid = videoRef.current;
+    if (!vid) return;
+    vid.currentTime = 0;
+    const playPromise = vid.play();
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise.catch(() => {});
+    }
+  }, [activePhase, videoSrc]);
 
   // Keep user-initiated horizontal swipes in sync with the preview below
   useEffect(() => {
@@ -677,8 +672,7 @@ export default function ProcessScreencastSection({ videoSrc }: ProcessScreencast
           style={{
             position: "relative",
             width: "100%",
-            maxWidth: 460,
-            height: 246,
+            maxWidth: 520,
             borderRadius: 20,
             background: "#030306",
             border: "1.5px solid rgba(225, 29, 72, 0.36)",
@@ -759,7 +753,17 @@ export default function ProcessScreencastSection({ videoSrc }: ProcessScreencast
             {!videoSrc && (
               <button
                 type="button"
-                onClick={() => setIsAutoPlaying((prev) => !prev)}
+                onClick={() => {
+                  setIsAutoPlaying((prev) => {
+                    const next = !prev;
+                    const vid = videoRef.current;
+                    if (vid) {
+                      if (next) vid.play().catch(() => {});
+                      else vid.pause();
+                    }
+                    return next;
+                  });
+                }}
                 aria-label={isAutoPlaying ? "Pause step preview" : "Play step preview"}
                 className="sf-process-focusable"
                 style={{
@@ -796,565 +800,49 @@ export default function ProcessScreencastSection({ videoSrc }: ProcessScreencast
             )}
           </div>
 
-          {/* Interactive Graphics Stage */}
+          {/* Interactive Video Stage (16:9 native aspect ratio for crisp screencasts) */}
           <div
             style={{
-              flex: 1,
-              padding: "11px 14px",
+              width: "100%",
+              aspectRatio: "16 / 9",
+              padding: "8px",
               display: "flex",
               flexDirection: "column",
               justifyContent: "center",
               overflow: "hidden",
+              background: "#030306",
             }}
           >
-            {videoSrc ? (
-              <video
-                ref={videoRef}
-                src={videoSrc}
-                autoPlay
-                loop
-                muted
-                playsInline
-                style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 10 }}
-              />
-            ) : (
-              <>
-                {/* ── GRAPHIC 1: THEME SELECTOR + OTP UNLOCK ── */}
-                {activePhase === 0 && (
-                  <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 9 }}>
-                      {/* Theme 1: Active Selected */}
-                      <div
-                        style={{
-                          position: "relative",
-                          borderRadius: 12,
-                          overflow: "hidden",
-                          border: "1.5px solid #e11d48",
-                          background: "linear-gradient(180deg, #16090e 0%, #0a0407 100%)",
-                          boxShadow: "0 0 18px rgba(225, 29, 72, 0.28)",
-                        }}
-                      >
-                        <div style={{ position: "relative", height: 82 }}>
-                          <Image
-                            src="/project3-assets/cover.webp"
-                            alt="The Grand Palace edition"
-                            fill
-                            sizes="210px"
-                            style={{ objectFit: "cover" }}
-                          />
-                          <div
-                            style={{
-                              position: "absolute",
-                              inset: 0,
-                              background: "linear-gradient(to top, rgba(10,4,7,0.85) 0%, transparent 65%)",
-                            }}
-                          />
-                          <span
-                            style={{
-                              position: "absolute",
-                              bottom: 5,
-                              left: 5,
-                              background: "rgba(0, 0, 0, 0.72)",
-                              color: "#ffbc4b",
-                              fontSize: "0.5rem",
-                              fontWeight: 800,
-                              padding: "2px 6px",
-                              borderRadius: 999,
-                              border: "1px solid rgba(255, 188, 75, 0.35)",
-                            }}
-                          >
-                            ★ ROYAL
-                          </span>
-                          <span
-                            style={{
-                              position: "absolute",
-                              top: 5,
-                              right: 5,
-                              background: "#e11d48",
-                              color: "#FFFFFF",
-                              fontSize: "0.52rem",
-                              fontWeight: 800,
-                              padding: "2px 6px",
-                              borderRadius: 999,
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: 2,
-                            }}
-                          >
-                            <Check size={9} /> Picked
-                          </span>
-                        </div>
-                        <div
-                          style={{
-                            padding: "6px 8px",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                          }}
-                        >
-                          <span style={{ fontSize: "0.68rem", fontWeight: 700, color: "#FFFFFF" }}>Grand Palace</span>
-                          <span style={{ fontSize: "0.68rem", fontWeight: 800, color: "#ffbc4b" }}>₹799</span>
-                        </div>
-                      </div>
-
-                      {/* Theme 2 */}
-                      <div
-                        style={{
-                          position: "relative",
-                          borderRadius: 12,
-                          overflow: "hidden",
-                          border: "1px solid rgba(255, 255, 255, 0.14)",
-                          background: "#090b10",
-                          opacity: 0.88,
-                        }}
-                      >
-                        <div style={{ position: "relative", height: 82 }}>
-                          <Image
-                            src="/crimson-sunset-assets/cover.webp"
-                            alt="Crimson Sunset Beach edition"
-                            fill
-                            sizes="210px"
-                            style={{ objectFit: "cover" }}
-                          />
-                          <div
-                            style={{
-                              position: "absolute",
-                              inset: 0,
-                              background: "linear-gradient(to top, rgba(9,11,16,0.85) 0%, transparent 65%)",
-                            }}
-                          />
-                          <span
-                            style={{
-                              position: "absolute",
-                              bottom: 5,
-                              left: 5,
-                              background: "rgba(0, 0, 0, 0.72)",
-                              color: "#FFE2B8",
-                              fontSize: "0.5rem",
-                              fontWeight: 700,
-                              padding: "2px 6px",
-                              borderRadius: 999,
-                            }}
-                          >
-                            ★ BEACH
-                          </span>
-                        </div>
-                        <div
-                          style={{
-                            padding: "6px 8px",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                          }}
-                        >
-                          <span style={{ fontSize: "0.68rem", fontWeight: 700, color: "rgba(255,255,255,0.9)" }}>
-                            Crimson Sunset
-                          </span>
-                          <span style={{ fontSize: "0.68rem", fontWeight: 700, color: "rgba(255,255,255,0.7)" }}>
-                            ₹699
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Visual Phone OTP + Checkout Unlocked Bar */}
-                    <div
-                      style={{
-                        background: "rgba(16, 185, 129, 0.08)",
-                        border: "1px solid rgba(74, 222, 128, 0.28)",
-                        borderRadius: 10,
-                        padding: "7px 10px",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        gap: 8,
-                      }}
-                    >
-                      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                        <Smartphone size={12} style={{ color: "#4ade80", flexShrink: 0 }} />
-                        <span style={{ fontSize: "0.62rem", color: "rgba(255,255,255,0.8)", fontWeight: 600 }}>
-                          OTP
-                        </span>
-                        <div style={{ display: "flex", gap: 3 }}>
-                          {["4", "8", "2", "9"].map((digit, i) => (
-                            <span
-                              key={i}
-                              style={{
-                                width: 15,
-                                height: 17,
-                                borderRadius: 4,
-                                background: "rgba(255, 255, 255, 0.08)",
-                                border: "1px solid rgba(74, 222, 128, 0.45)",
-                                fontSize: "0.6rem",
-                                fontWeight: 700,
-                                color: "#FFFFFF",
-                                display: "inline-flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                              }}
-                            >
-                              {digit}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-
-                      <span
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 4,
-                          fontSize: "0.62rem",
-                          fontWeight: 700,
-                          color: "#4ade80",
-                          background: "rgba(74, 222, 128, 0.12)",
-                          padding: "3px 8px",
-                          borderRadius: 999,
-                        }}
-                      >
-                        <ShieldCheck size={11} /> Instant Access
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {/* ── GRAPHIC 2: CUSTOMIZE STUDIO (FORM + MINI GPS MAP + PHOTO STACK) ── */}
-                {activePhase === 1 && (
-                  <div style={{ display: "grid", gridTemplateColumns: "1.15fr 0.85fr", gap: 10, alignItems: "stretch" }}>
-                    {/* Left Column: Mini Form + Vector Map Pin Card */}
-                    <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
-                      <div
-                        style={{
-                          background: "rgba(255, 255, 255, 0.05)",
-                          border: "1px solid rgba(255, 255, 255, 0.14)",
-                          borderRadius: 9,
-                          padding: "6px 9px",
-                        }}
-                      >
-                        <div style={{ fontSize: "0.52rem", color: "#fb7185", fontWeight: 700, letterSpacing: "0.5px" }}>
-                          COUPLE &amp; CEREMONIES
-                        </div>
-                        <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "#FFFFFF", marginTop: 1 }}>
-                          Aditya &amp; Ananya
-                        </div>
-                        <div style={{ fontSize: "0.58rem", color: "rgba(255,255,255,0.62)", marginTop: 1 }}>
-                          Haldi • Sangeet • Shaadi
-                        </div>
-                      </div>
-
-                      {/* Stylized Mini Google Maps Radar Grid Card */}
-                      <div
-                        style={{
-                          position: "relative",
-                          flex: 1,
-                          minHeight: 74,
-                          borderRadius: 10,
-                          overflow: "hidden",
-                          background:
-                            "radial-gradient(circle at 75% 42%, rgba(225, 29, 72, 0.28) 0%, rgba(16, 22, 34, 0.95) 68%)",
-                          border: "1px solid rgba(225, 29, 72, 0.42)",
-                          padding: "7px 9px",
-                          display: "flex",
-                          flexDirection: "column",
-                          justifyContent: "space-between",
-                        }}
-                      >
-                        {/* Subtle SVG map street lines */}
-                        <svg
-                          aria-hidden="true"
-                          viewBox="0 0 200 80"
-                          style={{
-                            position: "absolute",
-                            inset: 0,
-                            width: "100%",
-                            height: "100%",
-                            opacity: 0.28,
-                            pointerEvents: "none",
-                          }}
-                        >
-                          <path d="M0 24 Q70 18 140 52 T200 38" stroke="#94a3b8" strokeWidth="1.5" fill="none" />
-                          <path d="M25 80 Q90 35 160 10" stroke="#e11d48" strokeWidth="1.8" strokeDasharray="4 3" fill="none" />
-                          <path d="M0 60 L200 62" stroke="#64748b" strokeWidth="1" fill="none" />
-                        </svg>
-
-                        <div
-                          style={{
-                            position: "relative",
-                            zIndex: 1,
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                          }}
-                        >
-                          <span
-                            style={{
-                              fontSize: "0.54rem",
-                              fontWeight: 700,
-                              color: "#4ade80",
-                              background: "rgba(0, 0, 0, 0.65)",
-                              padding: "2px 6px",
-                              borderRadius: 999,
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: 3,
-                            }}
-                          >
-                            <Navigation size={8} /> 1-Tap GPS Pin
-                          </span>
-                          <span
-                            style={{
-                              width: 22,
-                              height: 22,
-                              borderRadius: "50%",
-                              background: "rgba(225, 29, 72, 0.25)",
-                              border: "1.5px solid #e11d48",
-                              display: "inline-flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              boxShadow: "0 0 12px rgba(225, 29, 72, 0.7)",
-                            }}
-                          >
-                            <MapPin size={11} style={{ color: "#FFFFFF" }} />
-                          </span>
-                        </div>
-
-                        <div style={{ position: "relative", zIndex: 1 }}>
-                          <div style={{ fontSize: "0.68rem", fontWeight: 700, color: "#FFFFFF" }}>
-                            Grand Hyatt Resort
-                          </div>
-                          <div style={{ fontSize: "0.55rem", color: "rgba(255,255,255,0.68)" }}>
-                            Bambolim, Goa
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Right Column: Layered Photo Stack + Language Toggle */}
-                    <div
-                      style={{
-                        background: "rgba(255, 255, 255, 0.03)",
-                        border: "1px solid rgba(255, 255, 255, 0.1)",
-                        borderRadius: 11,
-                        padding: 8,
-                        display: "flex",
-                        flexDirection: "column",
-                        justifyContent: "space-between",
-                        gap: 6,
-                      }}
-                    >
-                      <div style={{ position: "relative", height: 92 }}>
-                        {/* Back photo tilted left */}
-                        <div
-                          style={{
-                            position: "absolute",
-                            top: 8,
-                            left: 4,
-                            width: "56%",
-                            height: 68,
-                            borderRadius: 8,
-                            overflow: "hidden",
-                            border: "1px solid rgba(255,255,255,0.2)",
-                            transform: "rotate(-6deg)",
-                            opacity: 0.75,
-                          }}
-                        >
-                          <Image src="/uploads/prewedding_palace.webp" alt="Gallery photo 1" fill sizes="100px" style={{ objectFit: "cover" }} />
-                        </div>
-                        {/* Back photo tilted right */}
-                        <div
-                          style={{
-                            position: "absolute",
-                            top: 8,
-                            right: 4,
-                            width: "56%",
-                            height: 68,
-                            borderRadius: 8,
-                            overflow: "hidden",
-                            border: "1px solid rgba(255,255,255,0.2)",
-                            transform: "rotate(6deg)",
-                            opacity: 0.78,
-                          }}
-                        >
-                          <Image src="/uploads/prewedding_candid.webp" alt="Gallery photo 2" fill sizes="100px" style={{ objectFit: "cover" }} />
-                        </div>
-                        {/* Front Hero Photo */}
-                        <div
-                          style={{
-                            position: "relative",
-                            margin: "0 auto",
-                            width: "70%",
-                            height: 82,
-                            borderRadius: 9,
-                            overflow: "hidden",
-                            border: "1.5px solid #ffbc4b",
-                            boxShadow: "0 8px 18px rgba(0, 0, 0, 0.8)",
-                            zIndex: 2,
-                          }}
-                        >
-                          <Image src="/uploads/prewedding_sunset.webp" alt="Hero photo" fill sizes="140px" style={{ objectFit: "cover" }} />
-                          <span
-                            style={{
-                              position: "absolute",
-                              bottom: 3,
-                              left: "50%",
-                              transform: "translateX(-50%)",
-                              background: "rgba(0,0,0,0.78)",
-                              color: "#ffbc4b",
-                              fontSize: "0.5rem",
-                              fontWeight: 800,
-                              padding: "1px 6px",
-                              borderRadius: 999,
-                              whiteSpace: "nowrap",
-                            }}
-                          >
-                            ★ 3D Gallery
-                          </span>
-                        </div>
-                      </div>
-
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          gap: 4,
-                          fontSize: "0.56rem",
-                          fontWeight: 700,
-                        }}
-                      >
-                        <span style={{ color: "#4ade80", display: "inline-flex", alignItems: "center", gap: 3 }}>
-                          <Sparkles size={9} /> HD Auto
-                        </span>
-                        <span
-                          style={{
-                            padding: "2px 6px",
-                            borderRadius: 999,
-                            background: "rgba(255, 255, 255, 0.08)",
-                            color: "#FFFFFF",
-                          }}
-                        >
-                          EN / हिंदी
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* ── GRAPHIC 3: WHATSAPP RICH PREVIEW MESSAGE + PRIVATE EDIT LINK ── */}
-                {activePhase === 2 && (
-                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                    {/* WhatsApp Chat Bubble with Rich Card Preview */}
-                    <div
-                      style={{
-                        background: "linear-gradient(135deg, #0b3b34 0%, #072924 100%)",
-                        border: "1px solid rgba(37, 211, 102, 0.35)",
-                        borderRadius: "12px 12px 4px 12px",
-                        padding: 8,
-                        boxShadow: "0 10px 24px rgba(0, 0, 0, 0.5)",
-                      }}
-                    >
-                      <div style={{ display: "flex", gap: 9, alignItems: "center", marginBottom: 6 }}>
-                        <div
-                          style={{
-                            position: "relative",
-                            width: 72,
-                            height: 54,
-                            borderRadius: 8,
-                            overflow: "hidden",
-                            flexShrink: 0,
-                            border: "1px solid rgba(255, 188, 75, 0.45)",
-                          }}
-                        >
-                          <Image
-                            src="/uploads/prewedding_sunset.webp"
-                            alt="WhatsApp card thumbnail"
-                            fill
-                            sizes="90px"
-                            style={{ objectFit: "cover" }}
-                          />
-                        </div>
-
-                        <div style={{ minWidth: 0, flex: 1 }}>
-                          <div style={{ fontSize: "0.54rem", color: "#4ade80", fontWeight: 700, letterSpacing: "0.4px" }}>
-                            WHATSAPP INVITE PREVIEW
-                          </div>
-                          <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "#FFFFFF", marginTop: 1 }}>
-                            Aditya &amp; Ananya 💍
-                          </div>
-                          <div style={{ fontSize: "0.6rem", color: "rgba(255,255,255,0.74)", marginTop: 1 }}>
-                            Tap to open 3D palace reveal &amp; venue GPS
-                          </div>
-                        </div>
-                      </div>
-
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          background: "rgba(0, 0, 0, 0.35)",
-                          borderRadius: 7,
-                          padding: "5px 8px",
-                          gap: 6,
-                        }}
-                      >
-                        <div style={{ display: "flex", alignItems: "center", gap: 5, minWidth: 0 }}>
-                          <Share2 size={11} style={{ color: "#25d366", flexShrink: 0 }} />
-                          <span
-                            style={{
-                              fontSize: "0.64rem",
-                              color: "#FFFFFF",
-                              fontWeight: 600,
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
-                              whiteSpace: "nowrap",
-                            }}
-                          >
-                            aditya-weds-ananya.shadiwalacard.com
-                          </span>
-                        </div>
-                        <span style={{ fontSize: "0.58rem", fontWeight: 800, color: "#38bdf8", flexShrink: 0 }}>
-                          ✓✓ Sent
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Private Edit Key Card */}
-                    <div
-                      style={{
-                        background: "rgba(255, 188, 75, 0.08)",
-                        border: "1px solid rgba(255, 188, 75, 0.3)",
-                        borderRadius: 9,
-                        padding: "6px 10px",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        gap: 8,
-                      }}
-                    >
-                      <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
-                        <Lock size={11} style={{ color: "#ffbc4b", flexShrink: 0 }} />
-                        <span
-                          style={{
-                            fontSize: "0.62rem",
-                            color: "#FFE2B8",
-                            fontWeight: 600,
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          Private edit link — update anytime
-                        </span>
-                      </div>
-                      <span style={{ fontSize: "0.58rem", fontWeight: 800, color: "#ffbc4b", flexShrink: 0 }}>
-                        FREE
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
+            <video
+              key={videoSrc || currentMilestone.videoSrc}
+              ref={videoRef}
+              src={videoSrc || currentMilestone.videoSrc}
+              autoPlay
+              loop={Boolean(videoSrc) || !isAutoPlaying}
+              muted
+              playsInline
+              preload="metadata"
+              onTimeUpdate={(e) => {
+                if (videoSrc || !isAutoPlaying) return;
+                const el = e.currentTarget;
+                if (el.duration > 0) {
+                  setProgress((el.currentTime / el.duration) * 100);
+                }
+              }}
+              onEnded={() => {
+                if (videoSrc || !isAutoPlaying) return;
+                setProgress(0);
+                setActivePhase((prev) => (prev + 1) % TOTAL_STEPS);
+              }}
+              style={{
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+                borderRadius: 12,
+                display: "block",
+                background: "#050508",
+              }}
+            />
           </div>
         </div>
 
